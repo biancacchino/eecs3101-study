@@ -1,0 +1,51 @@
+## Jeff's steps (in this order)
+
+1. **Game of life**: what Pooh remembers, states, $s$, $t$, edges, weights, **edges into t** (and why). Paths = solutions, 1-1. Few edges.
+2. **Bird-friend**: subinstances (input/output), bird question, answers $k \in [K]$, friend's subinstance per $k$, form $\text{optSol}\langle i,k\rangle$ and its cost.
+3. **Base cases** and their solutions, filled into the table first (no `if`).
+4. **Code lines**: loop subinstances (order, nobody waits), loop bird answers, `% optSol<i,k> =`, `optCost<i,k> =`, `kmin`, store `optCost` and `birdAdvice`.
+5. **Running time** = #subinstances $\times$ #bird answers.
+
+## Key facts
+
+| Idea | Fact |
+|---|---|
+| $\text{optSol}\langle i,k\rangle$ | best for $\text{subI}[i]$ **among those consistent with answer $k$** |
+| Best of the best | $\text{optCost}[i] = \min_k \text{optCost}\langle i,k\rangle$, $\text{birdAdvice}[i] = k_{\text{min}}$ |
+| Wrong bird answer | cost $\infty$ (min) or $-\infty$ (max) |
+| Set $S$ of subinstances | contains $I$, closed under friend operation, few unneeded |
+| Table stores | `optCost`, `birdAdvice`. Not the solution (too big). |
+| DP vs backtracking | same bird and friend, but friend = table lookup, each subinstance solved once |
+| Graph view | time $= \sum \deg_{in} = O(\#\text{edges})$ |
+| Solution at end | `AlgWithAdvice(I, birdAdvice)`, not required on exam |
+| Optimal substructure | edge weight cannot depend on the past, else add it to the state |
+
+## Classic problems
+
+| Problem | $\text{subI}$ | Bird | Recurrence | Time |
+|---|---|---|---|---|
+| Leveled graph | $[i]$: best $s \to v_i$ | last edge $\langle v_k,v_i\rangle$ | $\min_k \text{optCost}[k] + w(v_k,v_i)$ | $O(E)$ |
+| LCS | $[i,j]$: LCS of $x_{1..i}$, $y_{1..j}$ | equal: take both; else reject $x_i$ or $y_j$ | $[i{-}1,j{-}1]+1$ or $\max([i{-}1,j],[i,j{-}1])$ | $O(nm)$ |
+| Knapsack | $[V',i]$: vol $V'$, first $i$ objs | take object $i$? | $\max([V',i{-}1],\ [V'{-}v_i,i{-}1]+p_i)$ | $\Theta(nV)$, exp. in bits of $V$ |
+| Printing neatly | $[i]$: first $i$ words | # words $k$ on last line | $\min_k [i{-}k] + \text{blanks}^3$ | $O(n \cdot \text{words/line})$ |
+| Weighted events | $[i]$: first $i$ by finish time | take event $i$? | $\max([i{-}1],\ [p(i)] + w_i)$ | $O(n \log n)$ |
+| Stocks | $[t]$: sell last on day $t$ | last buy $\langle t_k,s_k\rangle$ | $\max \text{optCost}[t_k] \cdot 0.97 \frac{P(t,s_k)}{P(t_k,s_k)}$ | $O(T^2 S)$ |
+| Art gallery | $[N',r',\text{door}]$ | close left, right, none | $[N'{-}1, r'{-}1 \text{ or } r', \text{door}_f] + \text{value}$ | $O(Nr)$ |
+| All pairs paths | $[u,v,l]$ | middle node $k$ (2 friends) | $\min_k [u,k,l/2] + [k,v,l/2]$ | $O(n^3 \log n)$ |
+
+## Game of life states
+
+- Knapsack: $\text{state}[i,V']$ passed $i$ objects, $V'$ filled. Yes edge weight $p_i$. **Edges into t**: weight 0 from every $\text{state}[n,V']$ (need not be full).
+- LCS: $\text{state}[i,j]$ cursors. $\searrow$ weight 1 if equal, else $\downarrow$ and $\to$ weight 0.
+- Printing neatly: $\text{state}[i]$ = $i$ words printed, starting a new line. Edge $i \to i{+}k$ weight $\text{blanks}^3$.
+- With $+(\#\text{lines})^2$: add $j$ lines to the state, $\text{state}[i,j]$.
+
+## Traps
+
+- Base case written as `if`. Friend called recursively. Solutions stored.
+- DP does **not** prune like greedy. It tries all bird answers.
+- Knapsack $\Theta(nV)$ is **not** polynomial. Art gallery $O(N^2)$ **is** (input has $2N$ values).
+- 2D tables: diagonal order is allowed, not required.
+- Room values / prices are fixed input, never a table dimension.
+- Running time needs both numbers and their product.
+- Bird question must be little (small $K$) and leave the **same problem**, smaller, for the friend.

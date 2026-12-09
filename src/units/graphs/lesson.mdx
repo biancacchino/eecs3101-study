@@ -1,0 +1,236 @@
+import { Callout } from '../../components/Blocks'
+import { SearchViz } from './viz/SearchViz'
+import { FlowViz } from './viz/FlowViz'
+
+<Callout kind="idea" title="The one-sentence idea">
+
+Every graph search is one loop: handle a found-but-not-handled node by finding its neighbours, and the data structure you pull from (queue, stack, priority queue) decides whether you get BFS, DFS or Dijkstra.
+Network flow is hill climbing: keep a valid flow, push more along an augmenting path (possibly undoing flow backwards), and when you get stuck, the nodes you can still reach give a cut that proves you are at the top.
+
+</Callout>
+
+On the final this unit is **true/false only**.
+So this page is about what each algorithm guarantees, its loop invariants, its running time, and the small print Jeff loves to flip.
+
+<Callout kind="steps" title="Jeff's steps (loop invariant algorithms, the order on his slides)">
+
+1. **Define problem**: pre and post conditions.
+2. **Define loop invariants**: a picture of what is true at the top of every iteration.
+3. **Define measure of progress**: for search, the number of handled nodes. For flow, the rate of the flow.
+4. **Define step**: handle one found-not-handled node (search), or augment along one path (flow).
+5. **Define exit condition**: no found-not-handled nodes (search), no augmenting path (flow).
+6. **Maintain loop invariant**: $\langle LI \rangle$ and not exit and step gives $\langle LI' \rangle$.
+7. **Make progress**: the measure goes up by at least 1 each iteration.
+8. **Initial conditions**: establish the loop invariant (s is found, or the zero flow).
+9. **Ending**: $\langle LI \rangle$ and exit gives the post condition.
+
+For network flow add Jeff's **primal-dual** step: the algorithm either takes a step up, or hands you a "roof" (a cut) of equal height.
+
+</Callout>
+
+## Generic search
+
+**Intuition.** You drop bread crumbs. A node is *found* once you know a path to it. It is *handled* once you have looked at all its edges.
+
+**Problem.** Pre: a graph $G$ (directed or undirected) and a node $s$. Post: output every node reachable from $s$.
+
+**Loop invariants** (each node is not found, found-not-handled, or handled):
+
+- **Found:** if $v$ is found, there is a path from $s$ to $v$. You can trace it backwards with $v, \pi(v), \pi(\pi(v)), \dots, s$.
+- **Handled:** if $v$ is handled, all its neighbours are found.
+
+**Step.** Pick any found-not-handled node $u$, find all its neighbours (set $\pi(v) = u$ for the new ones), mark $u$ handled.
+
+**Exit.** All found nodes are handled.
+Found nodes are reachable by the first invariant.
+Reachable nodes are found: if some reachable $v$ were not found, walk the path from $s$ to $v$ and stop at the first not-found node. Its predecessor is found, so (at exit) handled, so all its neighbours are found. Contradiction.
+
+**Time.** Each node is handled once and each edge is looked at once (directed) or twice (undirected, once from each end).
+That is $O(n + m)$, linear in the size of the graph. Jeff's slide: "$O(n)$ iterations, but an iteration takes more than $O(1)$", so the naive bound is $O(n^2)$, and counting edges gives $O(m)$.
+
+| Handle which found-not-handled node? | Data structure | Algorithm |
+|---|---|---|
+| found longest ago | queue | Breadth First Search |
+| found most recently | stack | Depth First Search |
+| smallest $d(v)$ so far | priority queue | Dijkstra |
+
+## Breadth First Search
+
+**Extra loop invariant:** so far, the nodes have been found in order of their distance (number of edges) from $s$.
+So when $v$ is **first found**, $d(v) = d(u) + 1$ is already its true shortest distance and $\pi(v) = u$ is a shortest path back.
+"Otherwise, we would have found it already."
+
+The queue only ever holds nodes from two layers: some at distance $k$ (front) and some at $k+1$ (back).
+The $\pi$ edges form the **BFS tree**, a shortest-path tree. Storing one parent per node takes $O(n)$ space, instead of $O(n^2)$ for a full path per node.
+
+Time: $O(n + m)$.
+
+## Depth First Search
+
+**Intuition.** Go as deep as you can, back up only when stuck.
+
+Jeff's DFS does **not** handle a node fully at once. The stack holds pairs $\langle v, \text{\# edges handled} \rangle$. Look at the top node $u$, follow its *next* edge to $v$:
+
+- $v$ not found: push it (**tree edge**, $\pi(v) = u$).
+- $v$ on the stack: **back edge**. It closes a **cycle** ($v \to \dots \to u \to v$ along the stack).
+- $v$ already handled: ignore it (a cross or forward edge, no cycle from it).
+- $u$ has no edges left: $u$ is handled, pop it.
+
+**Extra loop invariant:** the nodes on the stack form a path from $s$ to the current node.
+
+**Recursive DFS.** Pre: a graph with some nodes marked found (bread crumbs) and a node $s'$. Post: every node reachable from $s'$ *without going through a found node* is found.
+The iterative and recursive versions do the same thing in the same time: the iterative stack is the recursion stack.
+
+**Orders.** Pre-order = the order nodes are found (pushed). Post-order = the order nodes are handled (popped).
+
+**Cycles.** If a cycle is reachable, DFS finds *some* cycle (maybe not the one you had in mind): when the first node $v$ of your cycle goes on the stack, every other cycle node is reachable from it through unfound nodes, so the node $u$ just before $v$ in the cycle gets pushed while $v$ is still on the stack, and the edge $u \to v$ is then a back edge.
+
+### Linear order (topological sort)
+
+Pre: a **DAG** (directed acyclic graph). Post: a total order where every edge $u \to v$ has $u$ before $v$.
+
+- Slow way: find a sink (walk anywhere until stuck, a DAG cannot loop), put it last, delete it, repeat. $O(n)$ per sink, $n$ times, $O(n^2)$.
+- DFS way: run DFS from any node; restart from any unfound node until all are found. Output nodes in **reverse** of the order they are popped (reverse post-order). $O(n + m)$.
+
+Why it works, for each edge $u \to v$:
+1. $u$ on the stack first: $v$ goes on and comes off before $u$ comes off. So $v$ is after $u$ in the order.
+2. $v$ on first, and $v$ comes off before $u$ goes on: again $v$ is after $u$.
+3. $v$ on first, $u$ goes on before $v$ comes off: then $v$ reaches $u$ and $u \to v$ closes a cycle. Impossible in a DAG.
+
+A topological order exists **iff** the graph has no cycle, and it is usually not unique (socks can go before or after pants).
+
+## Dijkstra's shortest-weighted paths
+
+Pre: a graph (directed or undirected) with **positive** edge weights and a node $s$. Post: a shortest weighted path from $s$ to each node, and its length.
+
+**Handled paths.** A path is handled if it starts at $s$, stays inside the handled nodes, then takes one last edge out (to any node).
+
+**Extra loop invariants:**
+
+- **Handled:** for each handled $v$, $d(v)$ and $\pi(v)$ give a shortest path overall (and it uses only handled nodes).
+- **Found:** for each unhandled $v$, $d(v)$ and $\pi(v)$ give the shortest **handled** path to $v$ ($\infty$ if none).
+
+**Step.** Handle the unhandled $u$ with the **smallest** $d(u)$. For each edge $u \to v$: $d(v) = \min(d(v),\ d(u) + w\langle u,v\rangle)$, and if it improved, $\pi(v) = u$.
+
+Why the smallest is right: any other path to $u$ leaves the handled region at some node $x$ with $d(x) \ge d(u)$, and the rest of the path adds weight $\ge 0$. With a negative edge that argument breaks ("if this edge had length negative a million…").
+
+So in Dijkstra, $d(v)$ is final when $v$ is **handled**, not when it is found. $d(v)$ only ever goes down.
+
+**Time.** Each edge can change a $d$ value, and each change moves the node in the heap in $O(\log n)$. Total $O(m \log n)$.
+
+**Unit weights.** With every weight 1, Dijkstra handles nodes in the same order as BFS and each $d(v)$ is right the moment it is found (practice Q6).
+
+Try it on the two practice graphs. Q1 is the graph from practice question 1 (unweighted), Q5 is the weighted graph from question 5:
+
+<SearchViz />
+
+## Network flow
+
+**Network.** A directed graph, capacity $c\langle u,v\rangle \ge 0$ on each edge, source $s$, sink $t$.
+
+**Flow** $F$ (a valid one):
+
+- capacity: $0 \le F\langle u,v\rangle \le c\langle u,v\rangle$
+- no leaks: for every $v \ne s, t$, flow in = flow out
+- unidirectional: flow goes only one way between $u$ and $v$
+
+**Value:** $\text{rate}(F) = \sum_v F\langle s,v\rangle - \sum_v F\langle v,s\rangle$ = net flow into $t$.
+
+**Cut** $C = \langle U, V\rangle$: a partition of the nodes with $s \in U$, $t \in V$.
+
+- $\text{cap}(C) = \sum_{u \in U, v \in V} c\langle u,v\rangle$. **Only edges from $U$ to $V$ count.** Edges from $V$ back to $U$ add nothing.
+- $\text{rate}(F, C) = $ flow from $U$ to $V$ **minus** flow from $V$ to $U$.
+
+**Lemma:** for every flow $F$ and every cut $C$, $\text{rate}(F) = \text{rate}(F, C) \le \text{cap}(C)$.
+The equality is by induction, moving nodes across the cut one at a time (no leaks, so the net flow across does not change). The inequality holds because forward flow $\le$ capacity and backward flow $\ge 0$.
+
+### Hill climbing with augmenting paths (Ford-Fulkerson)
+
+The naive idea, "find an $s$-$t$ path with spare capacity and push", **can get stuck at a local maximum**: sometimes you must *decrease* flow on an edge to increase the total.
+
+Fix: the **augmentation graph** $G_F$. For each pair $u, v$, the arc $u \to v$ can carry
+
+$$
+\big(c\langle u,v\rangle - F\langle u,v\rangle\big) + F\langle v,u\rangle .
+$$
+
+The first part is the forward spare capacity. The second part is a **backward edge**: you can push "to the right" by undoing flow that goes "to the left".
+
+**Step.** Find any $s$-$t$ path $P$ in $G_F$ (BFS, DFS, any search). Let $w$ = the bottleneck (smallest arc value on $P$). Add $w$ along $P$: add on forward edges, subtract on backward edges.
+
+- **Loop invariant:** $F$ is a valid flow.
+- **Measure of progress:** $\text{rate}(F)$ goes up by $w > 0$. With integer capacities, $w \ge 1$, so it stops.
+- **Exit:** no $s$-$t$ path in $G_F$.
+
+When it stops, let $U$ = nodes reachable from $s$ in $G_F$. Then $t \notin U$, every edge $U \to V$ is full, every edge $V \to U$ is empty, so $\text{rate}(F) = \text{cap}(U, V)$.
+
+<FlowViz />
+
+The Q8 diamond shows the bad news: if you always take the worst legal path, each iteration adds only 1, alternating forwards and backwards through the cross edge.
+With capacity $c$ that is $2c$ iterations, but the input is only about $4\log c$ bits, so it is $2^{\Theta(\text{size})}$: **exponential time**.
+
+The good news (Jeff's slides):
+
+- Take the **biggest step** (largest bottleneck) each time: polynomial in the number of nodes and the number of bits in the capacities.
+- Take the path with the **fewest edges** each time: polynomial in the number of nodes alone.
+
+### Max flow = min cut (primal-dual)
+
+Jeff's Mars picture: flows are places to stand, cuts are roofs, and every roof is above every place ($\text{rate}(F) \le \text{cap}(C)$).
+The algorithm ends with a flow $F_{alg}$ and a cut $C_{alg}$ of equal height. So:
+
+- $F_{alg}$ witnesses that the max flow is at least $\text{rate}(F_{alg})$, and $C_{alg}$ witnesses that it is no more.
+- So the max flow and the min cut are **equal**, and both $F_{alg}$ and $C_{alg}$ are optimal.
+
+**Min cut algorithm:** run max flow, return $U$ = nodes reachable from $s$ in the last augmentation graph. Same running time.
+
+### Matching
+
+Bipartite graph, left $L$, right $R$. Add $s$ with a capacity-1 edge to each node of $L$, an edge of capacity 1 (or $\infty$, it does not matter) for each $L$-$R$ edge, and a capacity-1 edge from each node of $R$ to $t$.
+With integer capacities the algorithm returns an integer flow, so each edge carries 0 or 1, and the edges with flow 1 across the middle are a maximum matching. Max matching size = max flow.
+
+**Hall's theorem:** there is a matching covering all of $L$ iff every $A \subseteq L$ has $|A| \le |N(A)|$.
+If not, a min cut gives you a set $A$ with $|A| > |N(A)|$ as the witness (practice Q11).
+
+### Linear programming
+
+Real variables, **linear** constraints ($\le$, $\ge$ or $=$), and a linear objective to maximize or minimize. Jeff's example: the cheapest hot dog.
+
+- There **is** a polynomial-time algorithm. For a long time the best known one was exponential in the worst case but fast in practice (simplex), and that is still what people use.
+- If the variables must be **integers** (integer programming), the problem becomes NP-complete. Relaxing to reals and rounding is a common trick.
+- Network flow is a linear program: variables $F\langle u,v\rangle$, maximize $\sum_v F\langle s,v\rangle - \sum_v F\langle v,s\rangle$, subject to $0 \le F\langle u,v\rangle \le c\langle u,v\rangle$ and flow in = flow out at every $v \ne s,t$.
+- Every LP (the primal) has a **dual**. The dual of max flow is min cut.
+
+## Worked example: practice Q7, the way Jeff wants it
+
+Network (our names: $m$ middle, $x$ bottom-left, $y$ bottom-right), given as flow/capacity:
+$s\to t$ 7/7, $s \to m$ 4/4, $s \to x$ 2/9, $m \to t$ 2/2, $y \to t$ 4/10, $x \to m$ 0/4, $m \to x$ 2/3, $m \to y$ 0/3, $y \to m$ 0/2, $x \to y$ 4/4, $y \to x$ 0/2. Rate 13.
+
+1. **Augmentation graph.** From $s$ only $s \to x$ (7) has room. $x \to m$ can carry $4 - 0 + 2 = 6$ (4 forward plus undoing the 2 on $m \to x$). $m \to y$: 3. $y \to t$: 6.
+2. **Augmenting path** $s, x, m, y, t$. Bottleneck $w = \min(7, 6, 3, 6) = 3$.
+3. **New flow.** $s \to x$ becomes 5/9. On $x \to m$ first cancel the 2 on $m \to x$ (now 0/3), then add the remaining 1 to $x \to m$ (1/4). $m \to y$ 3/3, $y \to t$ 7/10. Rate $7 + 4 + 5 = 16$.
+4. **Stuck.** Now from $s$ you reach $x$ and $m$ only. $U = \{s, x, m\}$, $V = \{y, t\}$.
+5. **Prove optimal.** $\text{cap}(U,V) = c\langle s,t\rangle + c\langle m,t\rangle + c\langle m,y\rangle + c\langle x,y\rangle = 7 + 2 + 3 + 4 = 16$. The flow witnesses that 16 is achievable; the cut witnesses that no flow beats 16. So the flow is a max flow and the cut is a min cut.
+
+<Callout kind="exam">
+
+- The unit is **true/false**. Read every word: "always", "for every graph", "when found" vs "when handled", "positive" vs "non-negative", "edges from $U$ to $V$" vs "edges across".
+- Jeff writes "almost true" statements. A favourite move is to swap BFS and Dijkstra facts (when $d$ is final), or DFS and BFS data structures, or to count $V \to U$ edges in a cut.
+- Running times he expects: search $O(n+m)$, Dijkstra $O(m \log n)$, topological sort $O(n+m)$ (naive $O(n^2)$), Ford-Fulkerson can be exponential in the input size.
+- For network flow, an answer is a *flow plus a cut of equal value*. Either alone proves nothing about optimality.
+
+</Callout>
+
+<Callout kind="trap">
+
+- Dijkstra's $d(v)$ is only guaranteed correct once $v$ is **handled**. BFS's is correct as soon as $v$ is **found**.
+- Dijkstra can be wrong with negative edges, even with no negative cycle.
+- DFS does **not** find shortest paths. A DFS tree is not a BFS tree.
+- A back edge (to a node on the stack) means a cycle. An edge to an already handled node does not.
+- Topological sort is the **reverse** of the order nodes come off the stack, not the order they go on.
+- Cut capacity counts only edges from $U$ to $V$. Net flow across a cut subtracts flow from $V$ to $U$.
+- An augmenting path can **decrease** flow on some edges and still increase the rate.
+- Ford-Fulkerson's number of iterations depends on the capacities, so it is not polynomial in the input size unless you choose paths well.
+- Search from $s$ only finds nodes reachable from $s$. "All nodes" is a trap.
+
+</Callout>

@@ -1,0 +1,66 @@
+## Jeff's steps (friends)
+
+- [ ] Pre: legal instances. Post: required output.
+- [ ] One step only. Don't trace.
+- [ ] Every path returns what the post requires.
+- [ ] Sufficiently small: solve it yourself (binary tree: the **empty tree**).
+- [ ] Subinstances: meet the pre, and **smaller** by your measure of size.
+- [ ] Friends solve them by magic (strong induction). Save and use their answers.
+- [ ] Combine, return. No boss, no globals, no `++i`.
+- [ ] Want more? Change pre/post, document it, give/return it yourself too.
+- [ ] Recurrence relation, solved.
+
+**Proof:** Precond ⇒ Precond · Smaller or Basecase · Postcond ⇒ Postcond · base case meets post.
+
+## Recurrences
+
+$T(n) = a\,T(n/b) + n^c$: $a$ friends, size $n/b$, I do $n^c$. Base cases: $n^{\log a/\log b}$. Height $\log n/\log b$.
+
+| Compare | Dominates | $T(n)$ |
+|---|---|---|
+| $\log a/\log b \lt c$ | top | $\Theta(n^c)$ |
+| $\log a/\log b \gt c$ | base cases | $\Theta(n^{\log a/\log b})$ |
+| equal | every level | $\Theta(n^c \log n)$ |
+
+- Level $i$: $a^i$ frames of size $n/b^i$, work $a^i f(n/b^i)$.
+- $n/b + 100$ is fine. $n - 1$ is not: $a\,T(n-b) + f$ is exponential if $a \ge 2$; $\Theta(n f(n))$ if $a = 1$.
+- Pick the easy log base: $\log 27/\log 9 = 3/2$.
+
+## Classics
+
+| Problem | Key idea | Time |
+|---|---|---|
+| MULT, 4 friends | $ac, ad, bc, bd$ | $4T(n/2)+n = \Theta(n^2)$ |
+| Karatsuba | Gauss: $ad+bc = (a+b)(c+d) - ac - bd$ | $3T(n/2)+n = \Theta(n^{1.58})$ |
+| Merge sort | no work split, merge | $2T(n/2)+n = \Theta(n \log n)$ |
+| Quick sort | random pivot, glue | best/expected $\Theta(n\log n)$, worst $\Theta(n^2)$ |
+| kth smallest | one friend, side with the answer | $T(\frac23 n)+n = \Theta(n)$ |
+| Power $b^N$ | one friend for $b^{\lfloor N/2\rfloor}$, square | $T(N/2)+1 = \Theta(\log N)$ |
+| Towers of Hanoi | friend moves $n-1$, I move big, friend moves $n-1$ | $2T(n-1)+1 = 2^n - 1$ |
+| GCD | friend gets $\langle b, a \bmod b\rangle$; base $b = 0$ | $\Theta(n)$ mods |
+| Inversions | merge sort + count across: add $\lvert S_2'\rvert$ | $\Theta(n\log n)$ |
+| Ackermann | $T_k(n) = T_{k-1}(T_k(n-1))$ | $T_1 \approx 2n$, $T_2 \approx 2^n$, $T_3$ = tower |
+
+## Trees (empty tree base case, $\Theta(1)$ per frame ⇒ $\Theta(n)$)
+
+| | Empty | Combine |
+|---|---|---|
+| # nodes | 0 | $n_L + n_R + 1$ |
+| sum | 0 | $s_L + s_R + \text{root}$ |
+| max | $-\infty$ | $\max(m_L, m_R, \text{root})$ |
+| height | $-1$ | $\max(h_L, h_R) + 1$ |
+| # leaves | 0, leaf → 1 | $L_L + L_R$ |
+| IsBST | ⟨yes, $+\infty$, $-\infty$⟩ | ask friends for min, max too |
+| kth smallest in BST | ⟨none, 0⟩ | friends also return # nodes; right gets $k - n_L - 1$ |
+| TreeToMatrix | leaf → 1 row | return # leaves; child $r$ at row $i$ + leaves so far |
+
+- Wall around subtrees: only $O(1)$ info passes. Need more? change pre (from above) or post (from below).
+- Many children: loop over them, no base case, time $\Theta(\#\text{edges})$.
+- Size measure must match the base case test. Halting: find $an + bm$ that drops for every friend, or an infinite path.
+
+## Traps
+
+- Tracing friends' friends. Globals. Throwing away a friend's answer.
+- "Start at the leaves and work up" is not recursion. Explaining instead of code: 0.
+- Helper routines on your subtrees (max, height) blow up to $n\log n$ or $n^2$.
+- $\log a/\log b \gt c$ ⇒ base cases win. Equal ⇒ extra $\log n$.

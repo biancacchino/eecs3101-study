@@ -1,0 +1,198 @@
+import { Problem, Hint, Solution } from '../../components/Blocks'
+
+First learn the steps. Then try them on your own. If you get stuck, look at only a little of the answer and keep going.
+
+<Problem n={1} title="Integer knapsack: three failed greedy algorithms" source="Practice Q1">
+
+**Instances:** $\langle V, \langle v_1, p_1 \rangle, \dots, \langle v_n, p_n \rangle \rangle$. $V$ is the volume of the knapsack. Object $i$ has volume $v_i$ and price $p_i$.
+
+**Solutions:** a subset $S \subseteq [1..n]$ that fits: $\sum_{i \in S} v_i \le V$.
+
+**Measure of success:** $\sum_{i \in S} p_i$. **Goal:** the greatest total price.
+
+Three obvious greedy algorithms take first the most valuable object ($\max_i p_i$), the smallest object ($\min_i v_i$), or the object with the highest value per volume ($\max_i p_i / v_i$). None of them works. For each one, give an instance on which it fails.
+
+<Hint>
+
+One instance can beat all three. Make one object that is the most valuable *and* the densest, but blocks two medium objects that together are worth more. Then add a tiny worthless object for the "smallest first" rule to grab.
+
+</Hint>
+
+<Solution>
+
+Take $\langle 8, \langle 5, 5 \rangle, \langle 4, 3 \rangle, \langle 4, 3 \rangle, \langle 1, 0 \rangle \rangle$ (each pair is $\langle v, p \rangle$).
+
+<table>
+  <thead><tr><th>Greedy rule</th><th>First pick</th><th>Then</th><th>Total price</th></tr></thead>
+  <tbody>
+    <tr><td>Most valuable</td><td>$\langle 5,5 \rangle$</td><td>only $\langle 1,0 \rangle$ still fits</td><td>5</td></tr>
+    <tr><td>Highest $p_i/v_i$</td><td>$\langle 5,5 \rangle$ (density 1 vs 0.75 vs 0)</td><td>only $\langle 1,0 \rangle$ still fits</td><td>5</td></tr>
+    <tr><td>Smallest volume</td><td>$\langle 1,0 \rangle$</td><td>one $\langle 4,3 \rangle$; the other $\langle 4,3 \rangle$ and $\langle 5,5 \rangle$ no longer fit</td><td>3</td></tr>
+  </tbody>
+</table>
+
+The only optimal solution is the two middle objects: volume $8$, price $6$.
+
+</Solution>
+
+</Problem>
+
+<Problem n={2} title="Making change with 25, 10, 1" source="Practice Q2">
+
+Greedy making change fails for coins 4¢, 3¢, 1¢ but works for 25¢, 10¢, 5¢, 1¢. Does it work for 25¢, 10¢ and 1¢, with no nickels?
+
+<Hint>
+
+What used to stop greedy from making mistakes was the nickel. Try an amount just over 25¢ that is easy to make with dimes.
+
+</Hint>
+
+<Solution>
+
+No. Take the amount 30¢. Greedy takes one quarter and five pennies: 6 coins. The optimal is three dimes: 3 coins.
+
+</Solution>
+
+</Problem>
+
+<Problem n={3} title="Crossing the river on stepping stones" source="Practice Q3">
+
+A man must cross a river by jumping on stepping stones in a line. He can't jump far, and he wants to land on as few stones as possible.
+
+An instance is $\langle d_0, d_1, \dots, d_n \rangle$. $d_0 = 0$ is his starting spot, $d_i$ for $i \in [1..n-1]$ is the distance of stone $i$ from him, and $d_n$ is the distance to the far shore. The stones are in order, $0 = d_0 \le d_1 \le \dots \le d_n$, and no two neighbours are more than one meter apart: $\forall i,\ d_{i+1} - d_i \le 1$.
+
+A solution is a sequence $\langle i_0, i_1, \dots, i_\ell \rangle$ of stone indexes: at time $t$ he is on stone $i_t$. It is valid if $i_0 = 0$, $i_\ell = n$, and every jump is at most one meter: $d_{i_{t'}} - d_{i_{t'-1}} \le 1$. The cost is $\ell$, the number of stones jumped onto. The assumption on the input makes sure a valid solution exists.
+
+Give a greedy algorithm for an optimal solution and prove, as done in the steps, that it always returns one.
+
+**Warning:** to show a solution is valid, you really must check the distance jumped at every time step $t'$.
+
+<Hint>
+
+Picture yourself on a stone. Which stone would you jump to next? For the proof: if the fairy godmother's next stone $j_t$ differs from the algorithm's $i_t$, where must $j_t$ be? Then tell her to land on $i_t$ instead and carry on as before.
+
+</Hint>
+
+<Solution>
+
+**The Greedy Choice.** At time $t-1$ the man stands on stone $i_{t-1}$. Jump to the stone as far from $i_{t-1}$ as he can: the largest $i_t$ with $d_{i_t} - d_{i_{t-1}} \le 1$. This is an **adaptive** decision: it depends on where he already is. (Think of every stone behind him, or more than one meter ahead, as having priority $-\infty$, and every other stone $j$ having priority $d_j - d_{i_{t-1}}$. Take the max.) The decision is irrevocable: he jumps on it. If no such stone exists, stop and say it's impossible.
+
+**The Loop Invariant.** We have not gone wrong. If there is a solution, there is at least one optimal solution $S_t$ extending the choices $A_t$ made so far.
+
+**Initially.** No choices have been made, so all optimal solutions are consistent with them.
+
+**Maintaining the Loop Invariant.**
+
+*Fly in from Mars.* It is time $t-1$ and the algorithm has had the man step on $\langle i_0, i_1, \dots, i_{t-1} \rangle$. All we know is that the LI holds and the exit condition does not.
+
+*$S_{t-1}$.* By the LI there is an optimal solution extending $A_{t-1}$. Let
+
+$$
+S_{t-1} = \langle i_0, i_1, \dots, i_{t-1}, j_t, j_{t+1}, \dots, j_\ell \rangle
+$$
+
+held by the fairy godmother. Its first $t$ stones agree with the algorithm.
+
+*Taking a step.* The algorithm jumps to the farthest stone $i_t$ within one meter of $i_{t-1}$. That is the only case, since we assume such a stone exists.
+
+*Instructions for modifying $S_{t-1}$.* "Fairy godmother, you are on stone $i_{t-1}$ like the algorithm. If you also jump to $i_t$ ($j_t = i_t$), change nothing: $S_t = S_{t-1}$." Otherwise, since the algorithm jumped as far as possible, her $j_t$ is closer: between $i_{t-1}$ and $i_t$. "Jump from $i_{t-1}$ not to $j_t$ but farther, to $i_t$. From there, continue as before."
+
+$$
+S_t = S_{t-1} - j_t + i_t = \langle i_0, \dots, i_{t-1}, i_t, j_{t+1}, \dots, j_\ell \rangle
+$$
+
+*Proving $S_t$ is optimal.* $S_{t-1}$ has the minimum number of stones. We added one stone and deleted one, $j_t$, so the count did not go up. (We know $j_t$ is to the left of, or equal to, $i_t$: the algorithm picked the farthest stone reachable from $i_{t-1}$, and she legally jumps from $i_{t-1}$ to $j_t$.)
+
+*Proving $S_t$ is valid.* Valid means: starts on the near shore, ends on the far shore, and every jump is at most one meter. $S_t$ still starts at $i_0 = 0$ and ends at $j_\ell = n$. Check every jump:
+
+- $i_{t'}$ to $i_{t'+1}$ for $t' \in [0, t-2]$: at most one meter, since both the algorithm and $S_{t-1}$ make these jumps.
+- $i_{t-1}$ to $i_t$: at most one meter, since the algorithm chose it that way.
+- $i_t$ to $j_{t+1}$: $j_t$ is at or left of $i_t$, so this jump is no longer than $j_t$ to $j_{t+1}$, which is at most one meter because she makes it in $S_{t-1}$.
+- $j_{t'}$ to $j_{t'+1}$ for $t' \ge t+1$: at most one meter, because she makes them in $S_{t-1}$.
+
+So $S_t$ is valid.
+
+*Proving $S_t$ extends $A_t$.* $S_{t-1}$ extends $\langle i_0, \dots, i_{t-1} \rangle$. We did not change these, and we changed her next stone to $i_t$, matching the algorithm's latest decision. So $S_t$ extends $A_t$.
+
+*$\to LI_t$.* $S_t$ witnesses that there is a valid optimal solution extending $A_t$.
+
+**Exiting Loop.** By the exit condition the algorithm has reached the far shore, so it has a full solution $A_{exit}$. By the LI it extends an optimal valid solution $S_{exit}$, so $A_{exit} = S_{exit}$ is optimal.
+
+</Solution>
+
+</Problem>
+
+<Problem n={4} title="Event scheduling with r rooms" source="Practice Q4">
+
+Same as one-room event scheduling, but you have $r$ rooms. An instance is $\langle r, \langle s_1, f_1 \rangle, \dots, \langle s_n, f_n \rangle \rangle$ with $0 \le s_i \le f_i$. A solution is a schedule $S = \langle S_1, \dots, S_r \rangle$, where each $S_j \subseteq [1..n]$ is a set of non-overlapping events for room $j$. The success is the number of events scheduled, $|\cup_{j \in [r]} S_j|$. Four algorithms:
+
+- **(a)** Find the one-room greedy solution for room 1. Then the greedy solution for room 2 from the remaining events. Then room 3, and so on.
+- **(b)** Sort by finishing time, like one room. Look at each event in turn and schedule it if possible, in the **first** room where it fits (room 1, then room 2, ...). If it fits nowhere, don't schedule it.
+- **(c)** Same, but put the event in the room whose last scheduled event finishes **latest** (among rooms where it fits). Example: rooms end at 10, 15, 18 and the event starts at 17. It fits in rooms 1 and 2, not 3. It goes in room 2. This minimizes the gap: $17 - 15 = 2$ beats $17 - 10 = 7$ (and $17 - 18 = -1$ doesn't fit).
+- **(d)** Same, but put it in the room whose last scheduled event finishes **earliest**. This maximizes the gap.
+
+Prove that three of these do not always give an optimal schedule, and that the remaining one does.
+
+<Hint>
+
+Two rooms are enough for the counterexample. Make two short early events, one per room, ending at different times. Then a late event that fits in both rooms, and an event that starts in between those two endings and fits only in the room that ends earlier. Which algorithms waste that room? For the proof, when $S_{t-1}$ put event $i$ in a different room than the algorithm, swap the **futures** of the two rooms.
+
+</Hint>
+
+<Solution label="Counterexample instance" unofficial>
+
+The answer PDF's figure didn't come through, so this instance is my own. It shows what Jeff states: (a), (b), (d) fail and (c) is optimal. Use $r = 2$ and events (half-open, sorted by finish):
+
+$$
+e_1 = [0, 2),\quad e_2 = [0, 4),\quad e_3 = [5, 6),\quad e_4 = [3, 7)
+$$
+
+- **(c)**: $e_1 \to$ room 1, $e_2 \to$ room 2. $e_3$ fits both; room 2 ends latest (4 vs 2), so room 2. $e_4$ starts at 3: room 1 ends at 2, so it fits there. **4 events.** Optimal.
+- **(b)**: $e_3$ goes to room 1, the first room where it fits. Now $e_4$ overlaps $e_3$ in room 1 and $e_2$ in room 2. **3 events.**
+- **(d)**: $e_3$ goes to the room ending earliest, room 1. Same as (b): **3 events.**
+- **(a)**: room 1 greedy takes $e_1, e_3$ ($e_2$ and $e_4$ overlap them). Room 2 from $e_2, e_4$: they overlap, so only $e_2$. **3 events.**
+
+</Solution>
+
+<Solution>
+
+Algorithms (a), (b) and (d) are sub-optimal on the counterexample. Algorithm (c), which schedules the next event in the schedulable room with the latest last-scheduled finishing time, is always optimal.
+
+**Specifications.** The objects are the events. For each, choose a room for it or choose not to schedule it. Valid: no two events in the same room overlap. Optimal: the most events scheduled.
+
+**The Greedy Choice.** Fixed order: sorted by finishing time. Call the next event $\text{Obj}_t = i$. Among rooms where $i$ fits, put it in the one with the latest last-scheduled finishing time. If none, don't schedule it.
+
+**The Loop Invariant.** We have not gone wrong. If there is a solution, there is at least one optimal solution $S_t$ extending the choices $A_t$ made so far.
+
+**Initially.** No choices have been made, so all optimal solutions extend $A_0$.
+
+**Maintaining the Loop Invariant.**
+
+*$S_{t-1}$.* By the LI there is an optimal $S_{t-1}$ extending $A_{t-1}$, held by the fairy godmother.
+
+*Second case.* If the algorithm did not schedule $i$, then $i$ conflicts in every room with a previously scheduled event. $S_{t-1}$ has those same events, so it can't schedule $i$ either. $S_{t-1}$ is already consistent: $S_t = S_{t-1}$.
+
+*Taking a step.* Now the algorithm schedules $i$ in room $j$.
+
+*Instructions for modifying $S_{t-1}$.* Three cases.
+
+1. $S_{t-1}$ also puts $i$ in room $j$: no change.
+2. $S_{t-1}$ does not schedule $i$: add $i$ to room $j$ and remove the events of room $j$ that overlap it. As in the one-room proof, only one event is removed, so $S_t$ is valid, optimal, and extends $A_t$.
+3. $S_{t-1}$ puts $i$ in a different room $j'$. Don't move any event of $A_{t-1}$: $S_t$ must keep extending those. Look at every **non-$A_{t-1}$** event in rooms $j$ and $j'$ of $S_{t-1}$ (these all finish at $f_i$ or later; call them the "future" of each room). **Swap** room $j$'s future with room $j'$'s future. Now $i$ is in room $j$.
+
+*Proving $S_t$ is valid.* $S_{t-1}$ had no overlaps in a room. $A_{t-1}$ events didn't move, so no new overlaps among them. The future events moved together as blocks, so no new overlaps among them. Only the boundary between past and future can be a problem:
+
+- Room $j$'s new future is led by $i$. It doesn't overlap room $j$'s $A_{t-1}$ events, because the algorithm put $i$ there.
+- Room $j'$'s new future (room $j$'s old future) didn't overlap room $j$'s $A_{t-1}$ events. By the algorithm's choice of $j$, the last $A_{t-1}$ event in room $j$ finishes **later** than the one in room $j'$. So it doesn't overlap room $j'$'s $A_{t-1}$ events either.
+
+*Proving $S_t$ extends $A_t$.* $S_{t-1}$ extended $A_{t-1}$, and no $A_{t-1}$ event moved. We moved $i$ to room $j$, matching the algorithm's latest decision.
+
+*Proving $S_t$ is optimal.* $S_t$ schedules the same number of events as $S_{t-1}$, so it is optimal too.
+
+*$\to LI_t$.* $S_t$ witnesses that an optimal solution extends $A_t$.
+
+**Exiting Loop.** Every event has been decided, so $A$ is a full solution. By the LI an optimal valid solution extends it, so $A$ is optimal.
+
+</Solution>
+
+</Problem>

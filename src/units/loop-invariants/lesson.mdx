@@ -1,0 +1,326 @@
+import { Callout } from '../../components/Blocks'
+import { BinarySearchViz } from './viz/BinarySearchViz'
+import { InsertionSortViz } from './viz/InsertionSortViz'
+import { EthiopianViz } from './viz/EthiopianViz'
+
+<Callout kind="idea" title="The one-sentence idea">
+
+A loop invariant is a picture of what is true every time you are at the top of the loop.
+If you can establish it, maintain it while making progress, and get the postcondition from it when you exit, the algorithm is correct.
+You never think about the whole computation, only one step at a time.
+
+</Callout>
+
+<Callout kind="steps" title="Jeff's steps (meta steps, unit 1)">
+
+Each step is its own paragraph with this heading. Jeff: "If you don't put these on every loop invariant test, you will get a zero."
+
+1. **Specification**: the precondition and postcondition (usually given).
+2. **Define Loop Invariant**: a picture of the state at the top of the loop. Say which type it is (more of the input, more of the output, narrowing the search space, shrinking instance, fairy god mother).
+3. **Step**: what $\text{code}_{\text{loop}}$ does each iteration. A quick description is fine, but no miracles.
+4. **Maintaining the Loop Invariant**:
+   $$
+   \langle\text{LI}'\rangle \;\&\; \neg\langle\text{exit}\rangle \;\&\; \text{code}_{\text{loop}} \Rightarrow \langle\text{LI}''\rangle
+   $$
+5. **Exit**: the exit condition. Not the postcondition. Use "sufficient progress" or "panic: I can no longer maintain the LI".
+6. **Establishing the Loop Invariant**: don't work hard.
+   $$
+   \langle\text{pre}\rangle \;\&\; \text{code}_{\text{pre-loop}} \Rightarrow \langle\text{LI}\rangle
+   $$
+7. **Obtaining the Postcondition**:
+   $$
+   \langle\text{LI}\rangle \;\&\; \langle\text{exit}\rangle \;\&\; \text{code}_{\text{post-loop}} \Rightarrow \langle\text{post}\rangle
+   $$
+8. **Termination** (measure of progress): define it, it starts finite, it improves by at least 1 each iteration, enough progress meets the exit condition. You can skip this if the exit is obviously reached.
+9. **Running Time**: bound the number of iterations, then the total time.
+
+You may present them in the order the computation runs (establish, maintain, exit, ending). Jeff says it is a judgment call. What you cannot do is skip one.
+
+</Callout>
+
+## Actions vs assertions
+
+Directions like "go right, go straight, go left" are **actions**. If you miss one turn, you are lost.
+Landmarks like "you should now see the church" are **assertions**: a static picture of what is true at that moment of the journey. With landmarks you can recover.
+
+An algorithm is a sequence of actions. Jeff wants you to think of it as a sequence of assertions.
+
+```
+Max(A)
+  preCond: A[1..n] is an array of n values
+  i = 1
+  m = A[1]
+  loop
+    loop-invariant: m is the max of A[1..i]
+    exit when i = n
+    m = max(m, A[i+1])
+    i = i + 1
+  end loop
+  return m
+  postCond: return the max of A[1..n]
+```
+
+On input `4 5 3 7 1` the actions are `m = 4`, `m = max(m,5)`, ... The assertions are "max of 4 is 4", "max of 4 5 is 5", "max of 4 5 3 is 5", and so on. Each one follows from the previous one.
+
+**Pre and post conditions are a contract.** Your boss gives you $\langle\text{pre-cond}\rangle$ and $\langle\text{post-cond}\rangle$. If the input meets the precondition, your output must meet the postcondition. If the input does not meet the precondition, nobody can blame you, whatever you output.
+
+**Proving a block of code.** To prove
+
+$$
+\langle\text{assertion}_0\rangle \;\&\; \text{code} \Rightarrow \langle\text{assertion}_1\rangle
+$$
+
+you "fly in from Mars": you are only assured that $\langle\text{assertion}_0\rangle$ is true. Nothing else. If the code has an `if`, you check each path.
+
+With $r$ `if` statements in a row there are $2^r$ paths. Put an assertion between each pair and you only check $2r$ sub-paths. A loop has infinitely many paths, so you put one assertion at the top of the loop. That assertion is the loop invariant.
+
+## What a loop invariant is, and is not
+
+<Callout kind="trap" title="Loop invariants are pictures, not actions">
+
+The LI describes the **current state** of the data. It is not:
+
+- code
+- the precondition or the postcondition
+- a statement that is always true (like $1+1=2$)
+- the steps the algorithm takes ("each iteration I insert the next element", "i is increasing")
+
+Jeff's test: if a Martian lands at the top of the loop, does your LI alone tell them enough to take the next step and land back in a state where the LI is true again?
+
+</Callout>
+
+Jeff's "find the error" example: precondition $i = 0$, postcondition $i = 131$, loop invariant "$i$ is increasing", step $i = i + 2$, exit $i = 131$. The LI is an action, not a picture. (Also $i$ is always even, so $i = 131$ never happens. A "measure of progress" style exit like $i \ge 131$ is what you want.)
+
+### Code vs math: $x'$ and $x''$
+
+`i = i + 1` is meaningful as code but false as math. In proofs you name the values:
+$x'$ (or $x_t$) is the value at the top of the loop, $x''$ (or $x_{t+1}$) is the value after going around once more. Then the code `x = x + 2` becomes the math statement $x'' = x' + 2$.
+
+Every maintaining proof follows this script:
+
+1. Let $x'$ be the values at the top of the loop and $x''$ the values after one more iteration.
+2. By $\langle\text{LI}'\rangle$ I know ... about $x'$.
+3. By $\neg\langle\text{exit-cond}\rangle$ I know there is more to do (so indexing $A[i'+1]$ is safe).
+4. By the code, $x''$ = ... in terms of $x'$.
+5. Hence $\langle\text{LI}''\rangle$ holds for $x''$.
+
+You do this **once**, for a generic iteration. That is exactly a proof by induction: $S(0)$ is establishing, $S(i) \Rightarrow S(i+1)$ is maintaining.
+
+## The story: getting to school
+
+Precondition: you are at home. Postcondition: you are at school.
+
+- The **state** of the computation is the values of all variables. You cannot predict where it will be in the middle.
+- **Don't panic.** Wherever you are, take one step toward school.
+- A **measure of progress** (79 km to go, then 75 km) tells you that you are getting closer. It must improve by at least a fixed amount each step. Steps of 1, 1/2, 1/4, ... get you close forever without arriving.
+- Some locations are too confusing. The algorithm only knows how to step from **safe locations**. The loop invariant is "the computation is in a safe location".
+- **Establish** it from the precondition, **maintain** it each step, and by induction you are always safe.
+- **Exit** when enough progress is made. Then the LI and the exit condition together give the postcondition.
+
+Jeff's "game of life" version: precondition "I am born", LI "I am well and reasonably on track", each day maintain the LI and make a little progress, exit when you die, postcondition "it was a well spent life".
+
+<Callout kind="trap" title="Exit condition = postcondition">
+
+If you make the exit condition the postcondition, ending becomes "trivially true", but you just moved the problem to "will the loop ever exit?". Jeff: NEVER DO THIS. Exit on **sufficient progress** (like $i = n$) or on **panic** (the reason you can no longer maintain the LI).
+
+</Callout>
+
+## Typical types of loop invariants
+
+Say which type yours is. Most exam answers are one of these.
+
+| Type | Picture at the top of the loop | Classic examples |
+|---|---|---|
+| More of the input | I have read a prefix of the input. Pretending it is the whole input, I have the solution, plus any extra info so I never reread it. | Insertion sort, max, LCIS, longest block of ones, connected components |
+| More of the output | The first $i$ objects of the output are correctly produced. | Selection sort, cake cutting |
+| Narrowing the search space | If the thing I search for is anywhere, it is in this narrowed space. | Binary search, BST search, card trick, sorted matrix search, sorting lower bound |
+| Shrinking instance | I have a smaller instance with the same answer as the real one. I can forget the real one. | GCD, Ethiopian multiplication, multiplying by adding |
+| Fairy God Mother | Some progress is made, and my fairy god mother set everything else to be as comfortable as possible. | Lake monster, cake cutting (remaining players) |
+| Data structure (system) invariant | The data structure meets its invariants after every operation. | Stack, BST, bank account |
+
+## More of the input: insertion sort
+
+**Intuition.** Keep a sorted pile. One at a time, take the next element off to the side and insert it where it belongs.
+
+**Formal.**
+
+- Specification: $\langle\text{pre}\rangle$ $A[1..n]$ are numbers. $\langle\text{post}\rangle$ $A[1..n]$ is sorted (same values).
+- Define LI: $A[1..i]$ is sorted and $A[i+1..n]$ are the rest. (More of the input.)
+- Step: insert $A[i+1]$ into $A[1..i]$. You don't have to write the inner loop.
+- Maintaining: let $i', A'$ be the values at the top and $i'', A''$ after. By $\langle\text{LI}'\rangle$, $A'[1..i']$ is sorted. By $\neg$exit, $i' \lt n$ so $A'[i'+1]$ exists. The code inserts it into the sorted part and sets $i'' = i' + 1$. Hence $A''[1..i'']$ is sorted and $A''[i''+1..n]$ are the rest.
+- Exit: $i = n$.
+- Establishing: $i = 0$. $A[1..0]$ is the empty list, which is sorted. "We love 0! The empty set is a fine set."
+- Ending: by the exit condition $i = n$, by the LI $A[1..n]$ is sorted. Nothing more to do.
+- Progress and time: $n - i$ elements left, down by 1 each iteration. Inserting into a list of size $i$ takes $\Theta(i)$, so the total is $1 + 2 + \dots + n = \Theta(n^2)$.
+
+Type any list and step through. Green is the part the LI talks about. Notice the LI is only promised at the top of the loop; in the middle of an insertion it can be broken.
+
+<InsertionSortViz />
+
+<Callout kind="trap" title="Don't explain it as a paragraph">
+
+"We maintain a sorted sublist, and one at a time we take an element and insert it..." is a correct description, but Jeff wants **separate paragraphs for the separate steps**, each with its heading.
+
+</Callout>
+
+## More of the output: selection sort
+
+- LI: $A[1..i]$ holds the $i$ smallest elements in sorted order, **and all of left $\le$ all of right**.
+- Step: select the smallest element on the right and put it at the end of the left.
+- Maintaining: left was sorted, and the new element came from the right so it is $\ge$ everything on the left. It is the smallest on the right, so still all left $\le$ all right.
+
+"Select the smallest" is an action, not a picture. On an exam most students gave that as the LI and got it wrong. Most also forgot "all left $\le$ all right", which you need to maintain the LI.
+
+## Narrowing the search space: binary search
+
+**Intuition.** Keep a sub-list that must contain the key if the key is anywhere. Cut it in half each time.
+
+- Specification: $\langle\text{pre}\rangle$ a sorted list $A[1..n]$ and a key. $\langle\text{post}\rangle$ find the key in the list, if it is there.
+- Define LI: if the key is in $A[1..n]$, then it is in $A[i..j]$. (Narrowing the search space.)
+- Step: $mid = \lfloor (i+j)/2 \rfloor$. If $key \le A[mid]$, keep the left half: $j = mid$. Else keep the right half: $i = mid + 1$. It is faster not to test whether $A[mid]$ is the key.
+- Maintaining: let $i', j'$ be the values at the top. By $\langle\text{LI}'\rangle$, if the key is anywhere it is in $A[i'..j']$. By $\neg$exit, $i' \lt j'$. Case $key \le A[mid]$: if the key sat at some $p \gt mid$, then $A[mid] \le A[p] = key \le A[mid]$, so $A[mid]$ is the key too. Either way it is in $A[i'..mid]$, and the code sets $j'' = mid$. Case $key \gt A[mid]$: everything in $A[i'..mid]$ is $\le A[mid] \lt key$, so it is in $A[mid+1..j']$, and the code sets $i'' = mid + 1$. Hence $\langle\text{LI}''\rangle$.
+- Exit: the sub-list has one element, $i = j$.
+- Establishing: $i = 1, j = n$. The sub-list is the whole list.
+- Ending: by the LI, if the key is anywhere it is at $A[i]$. Check it. If it is not the key, the key is not in the list.
+- Measure of progress: the size $j - i + 1$. Since $i \lt j$, $mid \lt j$, so both halves are strictly smaller.
+- Running time: $n, n/2, n/4, \dots, 1$, so $\Theta(\log n)$ iterations of $\Theta(1)$ each.
+
+<BinarySearchViz />
+
+**Why 80% of programmers get it wrong.** There are several small choices that must fit together: round `mid` down or up, test $\le$ or $\lt$, set `j = mid` or `j = mid - 1`, set `i = mid` or `i = mid + 1`. Two classic bugs:
+
+- `j = mid - 1` when $key \le A[mid]$: if $A[mid]$ is the key, you skip over it. The LI is broken.
+- `i = mid` with `mid` rounded down: with two elements left, $mid = i$, so nothing changes and you **loop forever**. No progress.
+
+The moral: make precise definitions, check the LI is maintained, and check progress is always made.
+
+Two more narrowing examples from the slides:
+
+- **Binary search tree.** Data structure invariant: left subtree $\le$ node $\le$ right subtree. Search LI: if the key is in the tree, it is in this subtree.
+- **Card trick.** The cards are dealt into 3 columns and the volunteer says which column has the card. LI: "the selected card is one of these". The chosen column goes in the middle and the cards are re-dealt, which narrows the space each round until the magician knows the card.
+
+## Shrinking instance: GCD and multiplying
+
+**GCD.** Maintain $\langle x, y\rangle$ with $\text{GCD}(a,b) = \text{GCD}(x,y)$. Because $\text{GCD}(x,y) = \text{GCD}(x-y, y)$, you can replace $x$ by $x - y$. Subtracting many times is the same as $\langle x, y\rangle \to \langle y, x \bmod y\rangle$, which is much faster. A worked exam-style version is below.
+
+**Ethiopian multiplication** (practice Q14). Maintain $\ell \cdot r + s = x \cdot y$. If $\ell$ is odd, move one row of the $\ell \times r$ rectangle into $s$. Then halve $\ell$ and double $r$: same area. When $\ell = 0$, $s = x \cdot y$.
+
+<EthiopianViz />
+
+## Fairy God Mother: the lake monster
+
+You are in the center of a lake of radius 1 and swim at speed 1. The monster runs around the shore at speed 4. Swimming straight takes time 1, and he needs only $\pi/4 \lt 1$ to meet you.
+
+- LI: the monster is diametrically opposite you. (As comfortable as you can be.)
+- Measure of progress: your distance $r$ from the center.
+- Maintaining: while $r \lt 1/4$ your circle is less than $1/4$ of his, so you can circle faster than he can, and use the extra speed to swim outward.
+- Exit (panic): when $r \ge 1/4 - \epsilon$ you can no longer maintain the LI.
+- Ending: swim straight for shore. It takes about $3/4 = 0.75$. He needs $\pi/4 \approx 0.785$. You win.
+
+## Other examples you should recognize
+
+- **Partitioning** (used in quicksort). LI: the left part is $\le p$, the right part is $\ge p$, the middle is not looked at yet. Progress: number of elements not looked at, $n-1$ down to $0$. $\Theta(n)$.
+- **Prefix averages: don't redo work.** Recomputing each sum is $1 + 2 + \dots + n = \Theta(n^2)$. Add the LI "$s = X[1] + \dots + X[i]$" and each step is $s = s + X[i]$, so $\Theta(n)$.
+- **Longest block of ones / LCIS.** More of the input. Remember the best block so far **and** the current block that ends at $i$. Without the second part you cannot maintain the first.
+- **Leaning tower of blocks.** Build from the top down (more of the output from the top). Extra info: the center of mass of the top $i$ blocks is $1/i$ from the right edge of block $i$. Total lean is $\sum 1/i \approx \ln n$, so it grows without bound.
+- **Pointers: reverse a circular list** (practice Q10). Draw the LI as a picture with pointers `done` and `todo`.
+- **Bucket sort for humans.** Sort exams into 5 piles by letter, then sub-piles. Each time you touch an exam its pile shrinks by a factor of 5, so each exam is touched $\log_5 n$ times: $O(n \log n)$.
+- **Counting sort.** $n$ records, digits in $[0, k-1]$. Count how many records have each digit, compute where each digit's first record goes, then place records in input order. Stable. $\Theta(n + k)$.
+- **Radix sort.** Sort by the least significant digit first, using a stable sort. LI: after $i$ passes, the cards are sorted with respect to their $i$ least significant digits. Maintaining: cards with different new digits are ordered by it; cards with the same new digit keep their old order because the sort is stable. $d$ passes of counting sort: $\Theta(d(n+k))$. For $n$ values in $[0, n^d]$, use base $n$: $\Theta(dn)$.
+- **Lower bound on sorting.** An adversary keeps a set of input permutations on which the algorithm has done the same thing so far (narrowing the search space). It starts with $N!$; each yes/no step keeps the larger half. When two remain that need different outputs, the algorithm is wrong on one. So $T \ge \log_2 N! = \Theta(N \log N)$ comparisons, since $(N/2)^{N/2} \le N! \le N^N$.
+- **Data structure invariants.** The constructor establishes them, every operation maintains them, the destructor cleans up. Example: a stack only changes at the top.
+
+## Worked example: GCD, the way Jeff wants it on a test
+
+**Specification.** $\langle\text{pre-cond}\rangle$: $a$ and $b$ are positive integers. $\langle\text{post-cond}\rangle$: return $\text{GCD}(a,b)$.
+
+**Define Loop Invariant.** $\text{GCD}(x, y) = \text{GCD}(a, b)$, and $x, y \ge 0$. This is a shrinking instance loop invariant.
+
+**Step.** $\langle x, y\rangle = \langle y, x \bmod y\rangle$.
+
+```
+GCD(a, b)
+  x = a; y = b
+  loop
+    loop-invariant: GCD(x, y) = GCD(a, b) and x, y >= 0
+    exit when y = 0
+    <x, y> = <y, x mod y>
+  end loop
+  return x
+```
+
+**Maintaining the Loop Invariant.** Let $x', y'$ be the values at the top of the loop and $x'', y''$ after one more iteration.
+By $\langle\text{LI}'\rangle$, $\text{GCD}(x',y') = \text{GCD}(a,b)$.
+By $\neg\langle\text{exit-cond}\rangle$, $y' \ne 0$, so $x' \bmod y'$ is defined.
+By the code, $x'' = y'$ and $y'' = x' \bmod y' \ge 0$.
+Since $x' \bmod y' = x' - q y'$ for some integer $q$, any number dividing $x'$ and $y'$ divides $y'$ and $x' \bmod y'$, and the other way around. So $\text{GCD}(x'', y'') = \text{GCD}(y', x' \bmod y') = \text{GCD}(x', y') = \text{GCD}(a,b)$.
+
+**Exit.** $y = 0$.
+
+**Establishing the Loop Invariant.** By $\langle\text{pre-cond}\rangle$, $a, b$ are positive integers. The code sets $x = a, y = b$. Hence $\text{GCD}(x,y) = \text{GCD}(a,b)$ and $x, y \ge 0$.
+
+**Obtaining the Postcondition.** By $\langle\text{LI}\rangle$, $\text{GCD}(x,y) = \text{GCD}(a,b)$. By $\langle\text{exit-cond}\rangle$, $y = 0$, and $\text{GCD}(x, 0) = x$. The code returns $x$, which is $\text{GCD}(a,b)$.
+
+**Termination.** Measure of progress: $y$. It starts at $b$, is a non-negative integer, and $y'' = x' \bmod y' \lt y'$, so it drops by at least 1 each iteration. When it reaches 0 we exit.
+
+**Running Time.** Every two iterations $x$ drops by at least a factor of 2, so there are $O(\log a)$ iterations. The input size is $n = O(\log a + \log b)$ bits, so that is $O(n)$ iterations. Jeff counts each iteration as $O(n)$ bit operations, for a total of $O(n^2)$ bit operations. The slow version ($x - y$ each time) can take $\Theta(a) = 2^{\Theta(n)}$ iterations, for example on $\langle 9999999999999, 2\rangle$: exponential.
+
+## Time complexity
+
+- **Time** is a function $T(n)$ from the **size** of the input to the running time. Size $n$ = number of bits (or digits) to write the input down.
+- Time can be seconds, lines executed, or a key operation. These are within a constant factor of each other, so use $O$ and $\Theta$.
+- For $n$ objects (like sorting $n$ numbers), the size is often taken as $n$, the number of objects, and time as the number of object operations. That is a "small cheat": each object really takes $O(\log n)$ bits.
+
+| Class | Example |
+|---|---|
+| $\Theta(1)$ | push onto a stack |
+| $\Theta(\log n)$ | binary search |
+| $\Theta(n)$ | max, adding two $n$ digit numbers |
+| $\Theta(n \log n)$ | merge sort, the sorting lower bound |
+| $\Theta(n^2)$ | insertion and selection sort, school multiplication |
+| $n^{\Theta(1)}$ | polynomial time |
+| $2^{\Theta(n)}$ | brute force, trying every assignment |
+
+<Callout kind="trap" title="Value vs size">
+
+If the input is a number $N$, its size is $n = \log N$ digits, not $N$. Kindergarten multiplication $a + a + \dots + a$ ($b$ times) takes $\Theta(b) = \Theta(10^n)$: **exponential**. Trying every $p$ to factor $N$ is "linear in $N$" but exponential in $n$. That is why online banking is safe.
+
+</Callout>
+
+## Summations
+
+Draw the terms as bars and compare the sum to a box.
+
+- **Arithmetic-like** (terms grow polynomially, $f(i) = i^d$): sum $= \Theta(\text{number of terms} \times \text{biggest term}) = \Theta(n \cdot f(n))$. Proof: upper bound $n \cdot f(n)$; lower bound the last half, $\frac{n}{2} f(\frac{n}{2})$, which is within $2^{d+1}$ of it. Example $1 + 2 + \dots + n = \frac{n(n+1)}{2} = \Theta(n^2)$ (Jeff's "adding made easy": two copies make an $n \times (n+1)$ grid).
+- **Geometric increasing** ($r \gt 1$): dominated by the biggest term. $1 + 2 + 4 + \dots + 2^n = 2^{n+1} - 1 = \Theta(2^n)$.
+- **Geometric decreasing** ($r \lt 1$): dominated by the first term. $1 + \frac12 + \frac14 + \dots = \Theta(1)$.
+- **Harmonic**: $1 + \frac12 + \frac13 + \dots + \frac1n = \Theta(\log n)$. Group terms in blocks of 1, 2, 4, 8, ...; each block adds up to between $\frac12$ and 1, and there are $\log n$ blocks.
+
+Geometric sum proof: $S = 1 + r + \dots + r^n$, $rS = r + \dots + r^{n+1}$, subtract to get $S = \frac{r^{n+1} - 1}{r - 1}$.
+
+Use: an algorithm whose $i$th iteration costs $f(i)$ has total time $\sum_i f(i)$. Insertion sort: $\sum i = \Theta(n^2)$. Cake cutting: $\sum (n - i) = \Theta(n^2)$. Doubling an array each time it fills: $1 + 2 + 4 + \dots + n = \Theta(n)$ total, so $O(1)$ per insert; growing by a constant $c$ costs $c + 2c + \dots + n = \Theta(n^2)$ total.
+
+<Callout kind="exam" title="On the exam">
+
+- You get the precondition and postcondition and some hints. You write the steps, **each in its own paragraph with Jeff's heading**: Define LI, Step, Maintaining, Exit, Establishing, Obtaining the Postcondition, Termination / Measure of Progress, Running Time.
+- Each step is usually two or three sentences. If your answer feels weird and complex, it is probably wrong. If the hint looks like the answer, it probably is.
+- In each proof step, say explicitly: "By $\langle\text{pre-cond}\rangle$ I know ...", "By the code ...", "Hence $\langle\text{LI}\rangle$". Jeff is strict about naming where each fact comes from and relaxed about how formal the middle argument is.
+- In maintaining, use $x'$ and $x''$ (or $x_t$ and $x_{t+1}$) and fly in from Mars: you only know the LI and not the exit condition.
+- A measure of progress is a quantity ("the number $i$ of elements read"), not "i increases". Jeff marks "i increases" as progress, not a measure.
+- Give the running time as iterations times cost per iteration, and use the input **size** in bits when the input is a number.
+
+</Callout>
+
+<Callout kind="trap" title="Common mistakes">
+
+- The LI is an action ("insert the next element", "i is increasing", "swim away from the monster") instead of a picture of the state.
+- The LI is too weak to maintain (LCIS without "the current block ending at $i$", selection sort without "all left $\le$ all right").
+- Exit condition = postcondition, which just hides the termination problem.
+- Establishing does too much work. Pick the laziest start: $i = 0$, the empty set.
+- Maintaining for one particular iteration (or tracing an example) instead of a generic one with $x'$ and $x''$.
+- Using `i = i + 1` as a math fact. Write $i'' = i' + 1$.
+- Forgetting $\neg\langle\text{exit-cond}\rangle$ when the step reads $A[i+1]$.
+- Binary search with no progress when two elements are left (`i = mid` with `mid` rounded down).
+- Measuring the running time in the value $N$ instead of the size $n = \log N$.
+
+</Callout>

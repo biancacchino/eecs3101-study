@@ -1,0 +1,897 @@
+import { Callout, Hint, Solution, Problem } from '../../components/Blocks'
+
+First learn the steps. Then try each question on your own. If you get stuck, open only a little of the answer, then keep going.
+
+<Problem n={1} title="Scrabble" source="Practice Q1">
+
+In one version of Scrabble, an instance is a set of letters and a board, and the goal is to find a word that scores the most points.
+A student proposes this recursive backtracking algorithm: the bird gives the best word you can make from the letters, and the friend gives the best place on the board to put it.
+Why are these bad questions?
+
+<Hint>
+
+How big is the bird's answer? Is the friend's job the same problem as yours?
+
+</Hint>
+
+<Solution>
+
+Asking the bird for the best word is not a **little** question. She would be doing most of the work for you, and the number of possible answers is huge.
+Asking the friend for the best place on the board is not a **subinstance of the same problem** as the given instance. A friend can only solve a smaller instance of your own problem.
+
+</Solution>
+
+</Problem>
+
+<Problem n={2} title="TRAINS on the subway" source="Practice Q2">
+
+A puzzle on the Toronto subway asks how many times the word TRAINS appears, snaking from square to square through neighbours (up, down, left, right).
+The board is a diamond: T in the centre, then a ring of R's around it, then a ring of A's, then I, N, and S on the outside.
+Counting the words one by one could be exponential in the number of squares.
+Instead, do a constant amount of work for each box and write one integer in it, so the answer appears in the T box.
+Explain the order you fill the boxes, how you fill each one, and how much work it is.
+
+<Hint>
+
+Let each box hold the number of ways to finish the word starting from that box. Which boxes can you fill with no help?
+
+</Hint>
+
+<Solution>
+
+In each **S** box write 1.
+In each **N** box write the number of times "NS" starts there. In each **I** box, the number of times "INS" starts there. Then "AINS", "RAINS", and finally "TRAINS".
+
+Each box is the **sum of its neighbours with the next letter**. For example, every TRAINS starting at T first steps to a neighbouring R and then continues as RAINS from there, so the T box is the sum of the four R boxes: $124 = 31 + 31 + 31 + 31$.
+
+Fill the boxes in the order S, N, I, A, R, T, so nobody waits and no work is redone.
+Each box takes constant time (proportional to its number of neighbours), so the total time is linear in the number of boxes.
+
+The filled board (T in the middle):
+
+```text
+                    1
+                1   3   1
+            1   2   7   2   1
+        1   2   4  15   4   2   1
+    1   2   4   8  31   8   4   2   1
+1   3   7  15  31 124  31  15   7   3   1
+    1   2   4   8  31   8   4   2   1
+        1   2   4  15   4   2   1
+            1   2   7   2   1
+                1   3   1
+                    1
+```
+
+This is DP: each box is a subinstance "how many ways to finish from here", the friends are the neighbours one ring out, and the base cases are the S boxes.
+
+</Solution>
+
+</Problem>
+
+<Problem n={3} title="Integer knapsack" source="Practice Q3">
+
+**Instances**: $\langle V, \langle v_1,p_1\rangle, \dots, \langle v_n,p_n\rangle\rangle$. $V$ is the volume of the knapsack. Object $i$ has volume $v_i$ and price $p_i$.
+**Solutions**: a subset $S \subseteq [1..n]$ that fits, $\sum_{i \in S} v_i \le V$.
+**Cost**: $\sum_{i \in S} p_i$. **Goal**: the greatest total price.
+No polynomial algorithm is known in general, but if $V$ is a small integer, DP is fast. Give the full DP algorithm.
+
+<Hint>
+
+Ask the bird about the **last** object in the store: is it in the optimal solution?
+If yes, how much room does the friend have left?
+
+</Hint>
+
+<Solution>
+
+**Algorithm using trusted bird and friend.** My instance is $\langle V, \langle v_1,p_1\rangle, \dots, \langle v_n,p_n\rangle\rangle$. The little bird knows an optimal solution $S$.
+
+**Question for bird**: "Does the optimal solution contain the $n$th object?" Possible answers: Yes or No, $K = 2$.
+
+**No.** Delete the last object. Give the friend $\langle V, \langle v_1,p_1\rangle, \dots, \langle v_{n-1},p_{n-1}\rangle\rangle$. My solution and its value are the same as his.
+
+**Yes.** Put object $n$ in first, leaving volume $V - v_n$. Give the friend $\langle V - v_n, \langle v_1,p_1\rangle, \dots, \langle v_{n-1},p_{n-1}\rangle\rangle$. My solution is his plus object $n$, and my value is $p_n$ more than his.
+
+**Yes but wrong.** If $v_n > V$ and she says to include it, politely tell her she is wrong: set the value to $-\infty$ so it is never chosen.
+
+**Best of the best**: I trust the friend because he is a recursive version of me. Not having a bird, I try both answers and take the best.
+
+**Base cases**: $n = 0$ objects or $V = 0$: put nothing in, value 0.
+
+**Set of subinstances**: $\lbrace \langle V', \langle v_1,p_1\rangle, \dots, \langle v_i,p_i\rangle\rangle \mid V' \in [0..V], i \in [0..n] \rbrace$.
+The objects are always a prefix of the original ones (a hint that it is polynomial in $n$), but every smaller knapsack size appears.
+**Closed**: the sub-operator on $\langle V', \text{first } i\rangle$ gives $\langle V', \text{first } i-1\rangle$ and $\langle V' - v_i, \text{first } i-1\rangle$, both in the set (we never recurse when $V' - v_i < 0$).
+
+**Table**: one dimension per parameter, $\text{optCost}[0..V, 0..n]$ and $\text{birdAdvice}[0..V, 0..n]$.
+
+**Order**: so nobody waits, from smaller to larger: one row at a time, one column at a time, or even diagonally.
+
+```text
+algorithm Knapsack(<V, <v1,p1>, ..., <vn,pn>>)
+<pre-cond>:  V is the volume of the knapsack. vi and pi are the volume and price of object i.
+<post-cond>: optSol fills the knapsack with the greatest possible total price. optCost is its price.
+begin
+  % Table: subI[V',i] = optimally fill a knapsack of volume V' with the first i objects.
+  %   optSol[V',i] is too big, so store birdAdvice[V',i] and optCost[V',i].
+  table[0..V, 0..n] birdAdvice, optCost
+  % Base cases: zero objects. The solution is the empty knapsack with cost zero.
+  loop V' = 0..V
+     % optSol[V',0] = empty
+     optCost[V',0] = 0
+     birdAdvice[V',0] = empty
+  end loop
+  % General cases
+  loop i = 1 to n
+    loop V' = 0 to V
+      % Solve subI[V',i]. The bird says (1) exclude object i or (2) include it.
+      % Either way remove object i; in case (2) shrink the knapsack by v_i.
+      % The friend's answer is already in the table.
+      % optSol<<V',i>,1> = optSol[V', i-1]
+      optCost<<V',i>,1> = optCost[V', i-1]
+      if (V' - v_i >= 0) then
+         % optSol<<V',i>,2> = optSol[V'-v_i, i-1] + i
+         optCost<<V',i>,2> = optCost[V'-v_i, i-1] + p_i
+      else
+         % Bird was wrong
+         optCost<<V',i>,2> = -infinity
+      end if
+      % Keep the best of these best.
+      kmax = "a k that maximizes optCost<<V',i>,k>"
+      % optSol[V',i] = optSol<<V',i>,kmax>
+      optCost[V',i] = optCost<<V',i>,kmax>
+      birdAdvice[V',i] = kmax
+    end loop
+  end loop
+  optSol = KnapsackWithAdvice(<V, <v1,p1>, ..., <vn,pn>>, birdAdvice)
+  return <optSol, optCost[V,n]>
+end algorithm
+```
+
+**Constructing the solution**: run the recursive algorithm with the bird's advice. Not required on the exam.
+
+**Running time**: $\Theta(V \cdot n)$ subinstances $\times$ 2 answers $= \Theta(V n)$ time and space.
+But measure it against the input size. The instance takes $N = |V| + n(|v| + |p|)$ bits, where $|V|$ is the number of bits of $V$.
+So $T = \Theta(nV) = \Theta(n 2^{|V|})$. Polynomial in $n$, but if $|V| = \Theta(N)$ then $T = \Theta(2^N)$.
+Knapsack is NP-complete: no polynomial algorithm is believed to exist.
+
+</Solution>
+
+</Problem>
+
+<Problem n={4} title="Stock market prices" source="Practice Q4">
+
+A time machine gives you every stock's price every day. Instance $I = \langle T, S, \text{Price}\rangle$: $T$ is your last day, $S$ the set of stocks, $\text{Price}(t,s)$ the price of stock $s$ on day $t$.
+Buying costs 3% overhead: $p$ dollars of stock $s$ bought on day $t$ sells on day $t'$ for $p \cdot 0.97 \cdot \frac{\text{Price}(t',s)}{\text{Price}(t,s)}$.
+You start with one dollar on day 1, may buy the same stock many times, and must sell everything on day $T$.
+Assume you always own exactly one stock.
+A solution is a sequence of pairs $\langle t_i, s_i\rangle$: buy $s_i$ on day $t_i$, sell it on day $t_{i+1}$ ($t_1 = 1$, $t_{\text{last}+1} = T$).
+Its value is $\prod_i \left[0.97 \cdot \frac{\text{Price}(t_{i+1},s_i)}{\text{Price}(t_i,s_i)}\right]$.
+Example: $\langle\langle 1,4\rangle, \langle 10,8\rangle, \langle 19,2\rangle\rangle$ means buy stock 4 on day 1, switch to stock 8 on day 10, switch to stock 2 on day 19, sell on day $T$.
+Design a DP algorithm with all the steps. Hint: ask the bird for the last "object" in the solution.
+
+<Hint>
+
+The last object is the last pair $\langle t_k, s_k\rangle$: what you buy last and when. You sell it on day $T$.
+What does the friend need to do before day $t_k$?
+
+</Hint>
+
+<Solution>
+
+**Specification**: as in the question.
+
+**Question for bird**: "What is the last object $\langle t_k, s_k\rangle$ in the solution?" That is, which stock $s_k \in S$ do I buy last and on which day $t_k \in [1..T-1]$. I sell it on day $T$.
+**Possible answers**: $T \cdot |S|$ different $\langle t_k, s_k\rangle$.
+
+**Subinstance**: I buy on day $t_k$, and I sell and buy on the same day, so I need my friend to tell me what to buy and sell so that I **sell on day $t_k$**. I give him $\langle t_k, S, \text{Price}\rangle$. The stocks and price table don't change (he just won't use all of it).
+
+**Constructing my solution**: tack $\langle t_k, s_k\rangle$ onto the end of the friend's solution. We buy and sell the same stocks on the same days, we both sell on day $t_k$, then I buy $s_k$ that day and sell it on day $T$.
+
+**Cost**: $\text{optSubCost} \times \left[0.97 \cdot \frac{\text{Price}(T,s_k)}{\text{Price}(t_k,s_k)}\right]$. Note it is a **product**, not a sum.
+
+**Best of the best**: try every answer, keep the max.
+
+**Base case**: sell on day 1. Never buy anything. Value 1: you still have your dollar.
+
+**Set of subinstances**: for each day $t \in [1..T]$, "what to buy and sell so that on day $t$ you sell your last stock, maximizing your money that day". $T$ subinstances. Closed under the sub-operator, and all are needed.
+
+**Table**: indexed by $t \in [1..T]$. Store $\text{optCost}[t]$ and $\text{birdAdvice}[t]$, not $\text{optS}[t]$.
+
+**Order**: $t = 1 \dots T$.
+
+```text
+algorithm Stocks(T, S, Price)
+<pre-cond>:  T is the day I must sell, S is the set of stocks, Price gives the prices.
+<post-cond>: optSol is an optimal valid schedule <t_i, s_i>. optCost is its value.
+begin
+  % Table: subI[t] = find an optimal schedule ending on day t.
+  %   optSol[t] is too big, so store birdAdvice[t] and optCost[t].
+  table[1..T] optCost, birdAdvice
+  % Base case: ending on day t = 1. Empty schedule, value 1.
+  % optSol[1] = empty
+  optCost[1] = 1
+  birdAdvice[1] = empty
+  % General cases
+  for t = 2 to T
+     % Solve subI[t]. Try each bird answer.
+     for each t_k in [1..t-1]
+        for each s_k in S
+           % Bird: buy s_k last, on day t_k. Friend: the subinstance ending on day t_k.
+           % optSol<t,<t_k,s_k>> = optSol[t_k] + <t_k, s_k>
+           optCost<t,<t_k,s_k>> = optCost[t_k] * [0.97 * Price(t,s_k) / Price(t_k,s_k)]
+        end for
+     end for
+     <t_max, s_max> = "a <t_k, s_k> that maximizes optCost<t,<t_k,s_k>>"
+     % optSol[t] = optSol<t,<t_max,s_max>>
+     optCost[t] = optCost<t,<t_max,s_max>>
+     birdAdvice[t] = <t_max, s_max>
+  end for
+  optSol = SchedulingWithAdvice(T, S, Price, birdAdvice)
+  return <optSol, optCost[T]>
+end algorithm
+```
+
+**Running time**: $T$ subinstances $\times$ $T \cdot |S|$ bird answers $= O(T^2 |S|)$.
+
+**A second answer** (harder, Jeff discouraged it): ask the bird which stock to own on the **last day**, $|S|$ answers. The friend's instance ends on day $T-1$, but now it matters which stock he holds: if it is not $s_k$, you pay the fee to switch. So change the pre and post conditions: $\text{subI}[t, s]$ = "own stock $s$ at the end of day $t$, and do not sell it". That is $T|S|$ subinstances $\times$ $|S|$ answers $= O(T |S|^2)$. Which is better depends on whether $T$ or $|S|$ is larger. You only get marks for this version if you argue why the friend must not sell his stock.
+
+</Solution>
+
+</Problem>
+
+## Narrow Art Gallery (Practice Q5 and Q6)
+
+A long art gallery has $2N$ rooms laid out as $N$ rows of 2 rooms side by side. Doors connect rooms that are next to each other north-south or east-west (not diagonally).
+The curator must close $r$ rooms. Visitors must still be able to enter at one end, walk through, and exit at the other end.
+So she may not close two rooms in the same row, or two rooms in adjacent rows that touch diagonally.
+Each room has a value. Close $r$ rooms minimizing the total value closed.
+In the figure, $N = 10$ and $r = 5$. The bottom row has a room of value 7 on the left and 9 on the right. The second last row has a room of value 3 on the right (next to a room of value 2).
+
+Each question below is multiple choice. Most ask "which one is wrong, or are all right?"
+
+<Problem n="5a" title="Algorithmic paradigms" source="Practice Q5(a)">
+
+Which one is wrong, or are all right?
+
+- **A.** An iterative algorithm takes one step at a time, making a little progress while maintaining a loop invariant. A recursive algorithm asks his friends any instance that is smaller and meets the precondition. Best not to micro manage them.
+- **B.** A greedy algorithm grabs the next best item and commits to a decision about it without concern for long term consequences.
+- **C.** A recursive backtracking algorithm tries various things. For each thing tried it recurses. Then it backtracks and tries something different.
+- **D.** A dynamic programming algorithm fills in a table with a cell for each of a set of subinstances. Each is solved the same way as one stack frame of the recursive backtracking algorithm.
+- **E.** They are all right.
+
+<Solution>
+
+**E. They are all right.**
+
+</Solution>
+
+</Problem>
+
+<Problem n="5b" title="Specification" source="Practice Q5(b)">
+
+Which one is wrong, or are all right?
+
+- **A.** An instance is $I = \langle N, r, \text{value}(1..N, 1..2)\rangle$: $N$ rows, 2 columns, $r$ rooms to close, and $\text{value}(n, \text{side})$ is the cost of closing that room.
+- **B.** A solution is a subset of the $2N$ rooms of size $r$.
+- **C.** A solution is valid if a visitor moving only east-west or north-south can enter at the top and leave at the bottom without passing a closed room. (In the figure they closed the room of value 3 instead of the cheaper 2 next to it, because otherwise the public could not walk through.)
+- **D.** The cost is the sum of the values of the rooms closed. The goal is to minimize it.
+- **E.** They are all right.
+
+<Solution>
+
+**E. They are all right.**
+
+</Solution>
+
+</Problem>
+
+<Problem n="5c" title="The nature of the bird" source="Practice Q5(c)">
+
+Which one is wrong?
+
+- **A.** There is no bird. There is no spoon.
+- **B.** She helps us pose what we want to try.
+- **C.** We imagine her giving us a little answer about the solution.
+- **D.** She represents an algorithmic technique for learning part of the solution.
+- **E.** She helps us trust what we are trying so that we can go on.
+
+<Solution>
+
+**D is wrong.** The bird is not a technique that learns anything. She does not exist: we try all her answers. She is a story that helps us focus on one answer at a time.
+
+</Solution>
+
+</Problem>
+
+<Problem n="5d" title="The nature of the friend" source="Practice Q5(d)">
+
+Which one is wrong?
+
+- **A.** There is no friend. There is no spoon.
+- **B.** I know you. You are just like me.
+- **C.** You don't micro manage him because it's too confusing.
+- **D.** You can give him anything that meets the precondition and is smaller.
+- **E.** Recursion.
+
+<Solution>
+
+**A is wrong.** Unlike the bird, the friend is real: he is a recursive call (or, in DP, a table entry already filled).
+
+</Solution>
+
+</Problem>
+
+<Problem n="5e" title="Why ask about the end?" source="Practice Q5(e)">
+
+Why does the bird tell you something about the end of the solution instead of the beginning?
+
+- **A.** It is far too confusing the other way.
+- **B.** Esthetically the DP algorithm looks better going forward.
+- **C.** Esthetically the DP algorithm looks better going backwards.
+- **D.** It makes the algorithm faster.
+- **E.** The bird only knows about the beginning.
+
+<Solution>
+
+**B is right.** The friend gets a prefix, so the table fills forward from the start. Either direction gives the same running time.
+
+</Solution>
+
+</Problem>
+
+<Problem n="5f" title="The bird question" source="Practice Q5(f)">
+
+I ask the bird: "Should I close the bottom left room (value 7), the bottom right room (value 9), or neither?" Which one is wrong, or are all right?
+
+- **A.** It is ok not to worry here about $r$ or the higher rooms.
+- **B.** Her answer is $k \in \lbrace \text{left}, \text{right}, \text{none} \rbrace$. We try 3 bird answers.
+- **C.** I don't ask just about the bottom right room, because if we deleted only it, the friend's instance would be a funny shape.
+- **D.** I don't include closing both, because that is not valid.
+- **E.** They are all right.
+
+<Solution>
+
+**E. They are all right.**
+
+</Solution>
+
+</Problem>
+
+<Problem n="5g" title="Deleting the bottom row" source="Practice Q5(g)">
+
+We delete the bottom row (rooms 7 and 9) and give the friend the first $N-1$ rows. Which one is wrong, or are all right?
+
+- **A.** We must also give the friend the new number $r_{\text{friend}}$ = our $r$ minus the number the bird closed.
+- **B.** We expect the friend to find the optimal solution for this.
+- **C.** The obvious solution for our $N$ rows is to close the rooms the friend closed plus the rooms the bird closed.
+- **D.** The problem with this obvious solution: if the bird closes the bottom left (7) and the friend closes the right room in the second last row (3), the solution is not valid, since the public cannot exit the bottom.
+- **E.** They are all right.
+
+<Solution>
+
+**E. They are all right.** D is the bug that the next idea fixes.
+
+</Solution>
+
+</Problem>
+
+<Callout kind="idea" title="The fix: doors">
+
+Buildings stay rectangular with two columns. The public enters at the top left or top right.
+We add a parameter $\text{door} \in \lbrace \text{left}, \text{right}, \text{both} \rbrace$ to the instance: whether the public may leave through only the bottom left room, only the bottom right, or both.
+For our original instance, $\text{door} = \text{both}$.
+
+</Callout>
+
+<Problem n="5h" title="Friend's rooms" source="Practice Q5(h)">
+
+The bird tells us to close the bottom left, bottom right, or neither. What instance do we give the friend? Which one is right, or are all wrong?
+
+- **A.** The set of rooms he gets is the same as ours.
+- **B.** We change some of the room values for the friend.
+- **C.** The bird told us the solution for the last row, so we delete it. The friend gets our first $N_{\text{friend}} = N-1$ rows.
+- **D.** We remove just the room the bird closes.
+- **E.** They are all wrong.
+
+<Solution>
+
+**C is right.**
+
+</Solution>
+
+</Problem>
+
+<Problem n="5i" title="Friend's r" source="Practice Q5(i)">
+
+The bird says $k = \text{left}$. Which one is right, or are all wrong?
+
+- **A.** The number of rooms $r$ to close is fixed by the boss and does not change.
+- **B.** We don't tell the friend how many rooms to close, because his bird will tell him.
+- **C.** The bird tells us the total number of rooms to close.
+- **D.** The friend must close one fewer than we must: $r_{\text{friend}} = r - 1$.
+- **E.** They are all wrong.
+
+<Solution>
+
+**D is right.**
+
+</Solution>
+
+</Problem>
+
+<Problem n="5j" title="Friend's door" source="Practice Q5(j)">
+
+The bird says $k = \text{left}$. Which one is right, or are all wrong?
+
+- **A.** There is no need for doors.
+- **B.** The friend's instance has no door on the bottom left, $\text{door}_{\text{friend}} = \text{right}$. This models a pseudo room below his bottom left that is closed, so the public cannot go down from his bottom left room.
+- **C.** The friend's instance has no door on the bottom right, $\text{door}_{\text{friend}} = \text{left}$, for the same reason.
+- **D.** The friend gets doors on both the left and the right.
+- **E.** They are all wrong.
+
+<Solution>
+
+**B is right.** We closed our bottom left room, which sits right under the friend's bottom left room. So the public can only leave his part through his bottom right room.
+
+</Solution>
+
+</Problem>
+
+<Problem n="5k" title="No door on the bottom left" source="Practice Q5(k)">
+
+Our instance is the figure but with $\text{door} = \text{right}$. Which one is wrong, or are all right?
+
+- **A.** The doors exist to avoid the bug: bird closes bottom left (7), friend closes second last row right (3), and the public cannot get out.
+- **B.** Closing the only bottom room with a door traps the public. So if the bird says $k = \text{right}$, we politely tell her she is wrong.
+- **C.** We tell her she is wrong by setting $\text{optCost}\langle I,k\rangle = \infty$. Being a minimization problem, this option is never selected.
+- **D.** Sometimes when writing a recursive program we must change the preconditions so the friend gives us the answer we need. In DP this makes a larger set of subinstances.
+- **E.** They are all right.
+
+<Solution>
+
+**E. They are all right.**
+
+</Solution>
+
+</Problem>
+
+<Problem n="5l" title="Dynamic programming" source="Practice Q5(l)">
+
+Which one is wrong, or are all right?
+
+- **A.** This recursive backtracking algorithm effectively tries every solution (brute force). Time is exponential.
+- **B.** Recursive backtracking is a common technique in artificial intelligence (certainly before machine learning).
+- **C.** DP saves time the way greedy does: if an optimal solution consistent with decision A implies one consistent with decision B, then A does not need to be tried.
+- **D.** DP saves time by not solving the same subinstance more than once.
+- **E.** They are all right.
+
+<Solution>
+
+**C is wrong.** That is right for greedy algorithms, but DP does not do it. DP tries every bird answer.
+
+</Solution>
+
+</Problem>
+
+<Problem n="5m" title="Table dimensions" source="Practice Q5(m)">
+
+We set up a table indexed by all subinstances some friend's friend will solve. Which one is wrong, or are all right?
+
+- **A.** A dimension indexed by the number of rows $N' \in [0..N]$.
+- **B.** A dimension indexed by the number of rooms to close $r' \in [0..r]$.
+- **C.** A dimension for the values of each room (0 to 10 in the figure).
+- **D.** A dimension indexed by $\text{door} \in \lbrace \text{left}, \text{right}, \text{both} \rbrace$.
+- **E.** They are all right.
+
+<Solution>
+
+**C is wrong.** The room values are fixed input. No friend ever gets different values, so they are not a parameter of the subinstances.
+
+</Solution>
+
+</Problem>
+
+<Problem n="5n" title="The set S of subinstances" source="Practice Q5(n)">
+
+Which one is wrong, or are all right?
+
+- **A.** Include our original instance. (Invite the bride and groom.)
+- **B.** Closed under the friend operation: for every $I' \in S$, all of $I'$'s friends are in $S$. (Invite your aunt, invite her friends.)
+- **C.** Don't have too many things in $S$ that no friend's friend asks.
+- **D.** Sometimes it is too hard to tell if some $I'$ is asked by a friend's friend. Then we put it in $S$ for good luck.
+- **E.** They are all right.
+
+<Solution>
+
+**E. They are all right.**
+
+</Solution>
+
+</Problem>
+
+<Problem n="5o" title="Number of subinstances" source="Practice Q5(o)">
+
+The number of subinstances we must solve is:
+
+- **A.** $N \times r \times 10 \times 2N$
+- **B.** $2N$
+- **C.** $3rN$
+- **D.** $O(r + N)$
+- **E.** exponential (in $N$, $r$, or the bits of the room values)
+
+<Solution>
+
+**C is right.** $N' \in [0..N]$, $r' \in [0..r]$, 3 doors: about $3rN$.
+
+</Solution>
+
+</Problem>
+
+<Problem n="5p" title="Each table cell" source="Practice Q5(p)">
+
+Each cell of the table(s). Which one is wrong, or are all right?
+
+- **A.** Is indexed by a subinstance to be solved.
+- **B.** Stores the optimal solution for that subinstance.
+- **C.** Stores the cost of the optimal solution.
+- **D.** Stores the bird's advice.
+- **E.** They are all right.
+
+<Solution>
+
+**B is wrong.** The solution is too big. We comment it out and store only the cost and the bird's advice.
+
+</Solution>
+
+</Problem>
+
+<Problem n="5q" title="Order" source="Practice Q5(q)">
+
+What order should the table be filled? Which one is wrong, or are all right?
+
+- **A.** Smallest to largest.
+- **B.** An order where nobody waits: when a subinstance is solved, all its friends are done. (When it's your aunt's job, her friends are already done and gotten drunk.)
+- **C.** If the table is two dimensional, you have to fill it diagonally.
+- **D.** Base cases first. Our instance last.
+- **E.** They are all right.
+
+<Solution>
+
+**C is wrong.** Diagonally is one option. Row by row or column by column also works, as long as nobody waits.
+
+</Solution>
+
+</Problem>
+
+<Problem n="5r" title="What are base cases?" source="Practice Q5(r)">
+
+Which one is wrong, or are all right?
+
+- **A.** The smallest subinstances in your table.
+- **B.** Subinstances that don't have any friends.
+- **C.** Subinstances for which the generic code does not work.
+- **D.** Subinstances you can solve easily on your own.
+- **E.** They are all right.
+
+<Solution>
+
+**E. They are all right.**
+
+</Solution>
+
+</Problem>
+
+<Problem n="5s" title="Handling base cases" source="Practice Q5(s)">
+
+Which one is right, or are all wrong?
+
+- **A.** `if( r <= 0 ) then return( no rooms need to be closed )`
+- **B.** `if( N <= 0 ) then return( no rooms to close )`
+- **C.** `if( N < r ) then return( more rooms to close than can be closed )`
+- **D.** `%` The cost is the sum of the values of the rooms closed, so with $r = 0$ rooms to close the cost is zero. For all entries of the table with $r' = 0$, set $\text{optCost}[\dots, 0, \dots] = 0$.
+- **E.** They are all wrong.
+
+<Solution>
+
+**D is right.** A to C are recursive-style `if ... return` statements. DP fills the base cases into the table first. The case $N < r$ has no solution and is handled in the code (cost $\infty$).
+
+</Solution>
+
+</Problem>
+
+<Problem n="5t" title="Dynamic programming" source="Practice Q5(t)">
+
+Which one is wrong, or are all right?
+
+- **A.** To solve our instance, we recursively ask friends to solve smaller subinstances.
+- **B.** We loop over all subinstances from smallest to largest.
+- **C.** "Memoization" comes from "memo": writing notes about what has happened already.
+- **D.** To solve our instance, we look in the table at what our friends stored about smaller subinstances.
+- **E.** They are all right.
+
+<Solution>
+
+**A is wrong.** DP never recurses. It looks the friend's answer up in the table.
+
+</Solution>
+
+</Problem>
+
+<Problem n="5u" title="First thing a DP does" source="Practice Q5(u)">
+
+Which one is right, or are all wrong?
+
+- **A.** Ask the bird about an optimal solution of the input instance.
+- **B.** Set up the table.
+- **C.** Check if the input is a base case.
+- **D.** Check if the input has the correct format.
+- **E.** They are all wrong.
+
+<Solution>
+
+**B is right.**
+
+</Solution>
+
+</Problem>
+
+<Problem n="5v" title="Combining" source="Practice Q5(v)">
+
+We combine the cost of the friend's solution and the cost of the bird's answer $k$ to get:
+
+- **A.** The cost of an optimal solution $\text{optCost}_{I'}$ for instance $I'$.
+- **B.** The cost of an optimal solution $\text{optCost}\langle I',k\rangle$ for $I'$ from amongst those consistent with the bird's answer $k$.
+- **C.** We need to compute the optimal solution.
+- **D.** The whole idea of combining misrepresents the technique.
+- **E.** They are all wrong.
+
+<Solution>
+
+**B is right.** One bird answer only gives the best within that answer. You need best of the best to get the overall optimum (A).
+
+</Solution>
+
+</Problem>
+
+<Problem n="5w" title="The key line of RoomClosures" source="Practice Q5(w)">
+
+A key line of the DP routine RoomClosures is:
+
+- **A.** `optCost.. = optCost[I_friend] + GetBirdsCost(...)`
+- **B.** `optCost.. = RoomClosures(I_friend) + optCost_bird`, where if $k = \text{left}$ then `optCost_bird = value(N', left)`.
+- **C.** `optCost.. = optCost[I_friend] + optCost_bird`, where if $k = \text{none}$ then `optCost_bird = 0`.
+- **D.** `optCost.. = RoomClosures(I_friend) + GetBirdsCost(...)`
+- **E.** They are all wrong.
+
+<Solution>
+
+**C is right.** The friend's answer is looked up in the table, and the bird's cost comes from the current answer $k$ we are trying. B and D recurse, which DP does not do.
+
+</Solution>
+
+</Problem>
+
+<Problem n="5x" title="Best of the best" source="Practice Q5(x)">
+
+Which one is wrong, or are all right?
+
+- **A.** We try all bird answers.
+- **B.** Having the best $\text{optSol}\langle I',k\rangle$ for each $k$, we keep the best of these best.
+- **C.** Reasonable pseudocode: `kmin = "a k that minimizes optCost<I',k>"`.
+- **D.** A, B, and C are done in DP but not in recursive backtracking.
+- **E.** They are all right.
+
+<Solution>
+
+**D is wrong.** Recursive backtracking also tries every bird answer and takes the best of the best. DP differs only in how friends communicate.
+
+</Solution>
+
+</Problem>
+
+<Problem n="5y" title="Finishing up" source="Practice Q5(y)">
+
+Which one is wrong, or are all right?
+
+- **A.** This is where the memo is taken: `optCost[I'] = optCost<I',kmin>`.
+- **B.** This is a key line of how Jeff does DP, that you likely won't hear from anyone else: `birdAdvice[I'] = kmin`.
+- **C.** `optSol = AlgWithAdvice(I, birdAdvice)` reruns the algorithm, but now it is fast because there really is a bird.
+- **D.** AlgWithAdvice and the greedy algorithm both follow one path down the decision tree.
+- **E.** They are all right.
+
+<Solution>
+
+**E. They are all right.**
+
+</Solution>
+
+</Problem>
+
+<Problem n="5z" title="Running time" source="Practice Q5(z)">
+
+Which one is wrong, or are all right?
+
+- **A.** The running time of a DP is the number of subinstances times the number of bird answers.
+- **B.** If an optimal solution is built in the inner loop, the time is multiplied by the number of bits to write the solution.
+- **C.** Finding an optimal solution when the bird's advice is known is fast: linear in the bits of the solution.
+- **D.** If the input has $n$ objects and every subset of them is a subinstance, the number of subinstances is exponential. This happening with the obvious DP is a very common reason a problem is NP-complete.
+- **E.** They are all right.
+
+<Solution>
+
+**E. They are all right.**
+
+</Solution>
+
+</Problem>
+
+<Problem n="6a" title="RoomClosures running time" source="Practice Q6(a)">
+
+Which is true about the running time of RoomClosures?
+
+- **A.** It is proportional to the number of rows $N$. The input has $\log N$ bits for $N$. So it is exponential, like Knapsack.
+- **B.** It is proportional to the number of rooms to close $r$. The input has $\log r$ bits for $r$. So it is exponential, like Knapsack.
+- **C.** A and B.
+- **D.** It is quadratic in the size of the input.
+- **E.** They are all wrong.
+
+<Hint>
+
+How many bits does it take to write down the room values?
+
+</Hint>
+
+<Solution>
+
+**D is right.** The input size is dominated by the table of room values, which takes at least $N$ bits, so size $= \Theta(N)$.
+Also $r \le N$, or there is no solution.
+Time = subinstances $\times$ bird answers $= 3Nr \times 3 = O(N^2) = O(\text{size}^2)$.
+Unlike Knapsack, $N$ is not a number written in a few bits: the input really has $2N$ rooms in it.
+
+</Solution>
+
+</Problem>
+
+<Problem n="6b" title="Width w instead of 2" source="Practice Q6(b)">
+
+Suppose the gallery could have width $w$ instead of 2, and we extend the same algorithm. Which one is wrong, or are all right?
+
+- **A.** The running time would increase by a factor of $w$.
+- **B.** We would still ask the bird which rooms to close on the bottom row.
+- **C.** The number of bird answers would now be $\Theta(2^w)$.
+- **D.** This problem is NP-complete: no polynomial algorithm is known.
+- **E.** They are all right.
+
+<Solution>
+
+**A is wrong.** The bird's answer is now a subset of the bottom row, so there are about $2^w$ answers (and the door parameter grows the same way). The time grows exponentially in $w$, not by a factor of $w$.
+
+</Solution>
+
+</Problem>
+
+<Problem n="6c" title="Write the RoomClosures code" source="Practice Q6(c)">
+
+Write out the code for the RoomClosures DP developed above.
+
+<Hint>
+
+Table $\text{optCost}[N', r', \text{door}']$. Bird answers left, right, none. Work out $N_{\text{friend}}$, $r_{\text{friend}}$, $\text{door}_{\text{friend}}$ and the bird's cost for each. When is the bird wrong?
+
+</Hint>
+
+<Solution>
+
+**Bird and friend.** My instance has $N'$ rows, $r'$ rooms to close, and doors given by $\text{door}'$. I ask the bird: close the bottom left, the bottom right, or neither? $k \in \lbrace \text{left}, \text{right}, \text{none} \rbrace$.
+The bird handled row $N'$, so the friend gets the first $N_{\text{friend}} = N' - 1$ rows.
+If she closes a room, $r_{\text{friend}} = r' - 1$, else $r_{\text{friend}} = r'$.
+$k = \text{left}$ gives $\text{door}_{\text{friend}} = \text{right}$; $k = \text{right}$ gives $\text{door}_{\text{friend}} = \text{left}$; $k = \text{none}$ gives $\text{both}$.
+The bird is wrong if $N_{\text{friend}} < r_{\text{friend}}$ (too few rows left), or if she closes the only bottom room with a door ($\text{door}' = \text{left}$ and $k = \text{left}$, or $\text{door}' = \text{right}$ and $k = \text{right}$).
+
+```text
+algorithm RoomClosures(N, r, value(1..N, 1..2))
+<pre-cond>:  N rows, 2 columns, r rooms to close, value(n, side) = cost of closing that room.
+<post-cond>: optSol is a valid set of r closed rooms of minimum total value. optCost is its cost.
+begin
+  % Table: subI[N',r',door'] = the first N' in [0..N] rows, close r' in [0..r] rooms,
+  %   door' in {left, right, both} says which bottom rooms have doors.
+  %   optSol is too big, so store birdAdvice[N',r',door'] and optCost[N',r',door'].
+  table[0..N, 0..r, 0..2] optCost, birdAdvice
+
+  % Base cases: r' = 0 rooms to close. Close nothing, cost 0.
+  % (We never need N' = 0 with r' > 0, because we keep N' >= r'.)
+  for N' in [0..N], for door' in {left, right, both}
+     % optSol[N',0,door'] = no rooms
+     optCost[N',0,door'] = 0
+     birdAdvice[N',0,door'] = none
+  end loop
+
+  % General cases
+  for N' in [0..N], for r' in [1..min(r, N')], for door' in {left, right, both}
+     for k in {left, right, none}
+        N_friend = N' - 1
+        if (k = left) then
+           r_friend = r' - 1;  door_friend = right;  optCost_bird = value(N', left)
+        elseif (k = right) then
+           r_friend = r' - 1;  door_friend = left;   optCost_bird = value(N', right)
+        elseif (k = none) then
+           r_friend = r';      door_friend = both;   optCost_bird = 0
+        endif
+        if (N_friend < r_friend or (door' = left and k = left) or (door' = right and k = right)) then
+           % optSol<<N',r',door'>,k> = error
+           optCost<<N',r',door'>,k> = infinity
+        else
+           % optSol<<N',r',door'>,k> = optSol[N_friend, r_friend, door_friend] + k
+           optCost<<N',r',door'>,k> = optCost[N_friend, r_friend, door_friend] + optCost_bird
+        endif
+     end for
+     kmin = "a k that minimizes optCost<<N',r',door'>,k>"
+     % optSol[N',r',door'] = optSol<<N',r',door'>,kmin>
+     optCost[N',r',door'] = optCost<<N',r',door'>,kmin>
+     birdAdvice[N',r',door'] = kmin
+  end for
+  optSol = AlgWithAdvice(N, r, value, birdAdvice)
+  return <optSol, optCost[N, r, both]>
+end algorithm
+```
+
+(Jeff's loop writes $r' \in [0..\min(r,N')]$. The $r' = 0$ cells are base cases already filled, so starting at 1 is the same thing.)
+
+</Solution>
+
+</Problem>
+
+## Bonus from the answer key
+
+The answer key has two extra questions on reducing DP to a leveled graph path. They are good practice for the game of life step.
+
+<Problem n="B1" title="Product path via logs" source="Answer key Q8(a)">
+
+$\text{LeveledGraph}_{\text{prod}}(G, s, t)$ is like the usual leveled graph problem, except a path's cost is the **product** of its edge weights.
+Using an oracle for the usual **sum** version, define $\text{InstanceMap}(I_{\text{prod}}) = I_{\text{sum}}$, $\text{SolutionMap}(S_{\text{sum}}) = S_{\text{prod}}$, and $\text{CostMap}$. Why is the cost right?
+
+<Hint>
+
+Which function from high school has $f(x \times y) = f(x) + f(y)$?
+
+</Hint>
+
+<Solution>
+
+Build $G_{\text{sum}}$ by taking the **log of each weight**. The path returned is the same path.
+$\text{cost}_{\text{sum}} = \sum_{e} \log w_e = \log \prod_e w_e = \log(\text{cost}_{\text{prod}})$.
+Log is increasing, so the order of paths by cost is kept, and the best sum path is the best product path.
+
+</Solution>
+
+</Problem>
+
+<Problem n="B2" title="Stocks as a graph of life, O(TS)" source="Answer key Q8(b)">
+
+Same stock problem, but selling costs 3% and you may hold cash (cash pays no fee).
+Use states $\text{state}[t]$ = "1:01pm on day $t$, holding the most cash I can" and $\text{state}[t,s]$ = "1:03pm on day $t$, holding the most dollar value of stock $s$ I can". (Sell at 1:00pm, buy at 1:02pm.)
+Give the actions (edges) with their multiplicative weights, $s$ and $t$, the running time, and how a path maps to a solution and its cost.
+
+<Solution>
+
+**Edges** (weights are ratios, and a path's value is their product):
+
+- **Buy $s$ on day $t$**: $\text{state}[t] \to \text{state}[t,s]$, weight 1 (buying does not change your worth).
+- **Sit on cash**: $\text{state}[t] \to \text{state}[t+1]$, weight 1.
+- **Sell $s$ on day $t+1$**: $\text{state}[t,s] \to \text{state}[t+1]$, weight $0.97 \cdot \frac{\text{Price}(t+1,s)}{\text{Price}(t,s)}$.
+- **Hold $s$ overnight**: $\text{state}[t,s] \to \text{state}[t+1,s]$, weight $\frac{\text{Price}(t+1,s)}{\text{Price}(t,s)}$.
+
+**Start and end**: $s_{\text{prod}} = \text{state}[1]$ (one dollar on day 1), $t_{\text{prod}} = \text{state}[T]$.
+
+**Running time**: three edge types have one edge per day and stock, one type has one per day: $3TS + T$ edges, so $O(TS)$. Much better than $O(T^2 |S|)$.
+
+**Solution**: each edge on the oracle's path is an action, so the path spells out exactly what to buy, hold, and sell each day.
+
+**Cost**: each weight is the factor your worth changes by, so the product of the weights is how much your one dollar grows to by day $T$.
+
+</Solution>
+
+</Problem>
+
+The answer key's Q8(c) asks for an Excel drawing of this graph on a price table. It is a hands-on exercise with no written answer, so it is not repeated here.

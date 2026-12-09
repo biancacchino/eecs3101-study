@@ -1,0 +1,260 @@
+import { Callout } from '../../components/Blocks'
+import { SatReduction } from './viz/SatReduction'
+import { Complement } from './viz/Complement'
+
+<Callout kind="idea" title="The one-sentence idea">
+
+To show a new problem is hard, you do not attack it directly. You show that a fast algorithm for it (the **oracle**) would give a fast algorithm for a problem everyone already believes is hard (SAT). Write that as $P_{alg} \le P_{oracle}$: the known-hard problem goes on the left, the new problem is the oracle on the right.
+
+</Callout>
+
+<Callout kind="steps" title="Jeff's steps: A Quick Reduction (proving P_new is NP-complete)">
+
+To prove $P_{new}$ is NP-complete:
+
+0. **$P_{new} \in NP$.** Given an instance $I$ and a solution $S$, check in poly time (in $|I|$) whether $S$ is valid.
+
+Then prove NP-hard with $P_{alg} \le P_{oracle}$, where $P_{alg}$ is a known NP-complete problem (SAT, 3-SAT, Clause-SAT) and $P_{oracle} = P_{new}$:
+
+0. **Overview.** A = "$P_{alg}$ is not likely in Poly" (proved already). B = "$P_{new}$ is not likely in Poly" (want). Prove the contrapositive: if $P_{new}$ is in Poly, design an algorithm for $P_{alg}$ that uses an oracle for $P_{new}$, so $P_{alg}$ is in Poly. But it is not, so neither is $P_{new}$.
+1. **Know what an oracle for $P_{oracle}$ is.** Its input, and what Yes/No means.
+2. **Know what an algorithm for $P_{alg}$ is.** Its input, and what Yes/No means.
+3. **Design the InstanceMap** $I_{oracle} = \text{InstanceMap}(I_{alg})$ and understand its effect.
+4. **Design the algorithm** for $P_{alg}$: map the instance, call the oracle, return the same answer.
+5. **Prove the algorithm works:** $I_{alg}$ is a yes instance $\iff$ $I_{oracle}$ is a yes instance $\iff$ oracle says yes $\iff$ Alg says yes.
+6. **Conclusion.** $P_{alg} \le P_{oracle}$, so $P_{new}$ is NP-hard. With step 0, it is NP-complete.
+
+"There are many steps. If you try to think about them all at once you will panic and drown. Understand each by itself. Each is simple. Worry about nothing else."
+
+</Callout>
+
+The longer version on the practice test (Q25) numbers the same ideas differently: **step 0** $P \in NP$, **step 5** InstanceMap, **step 6** SolutionMap, **step 7** Valid to Valid. Q22 gives the three things you must prove:
+
+1. InstanceMap$(I_{alg})$ is a valid instance $I_{oracle}$.
+2. If $S_{oracle}$ is a solution for $I_{oracle}$, then $S_{alg} = $ SolutionMap$(S_{oracle})$ is a solution for $I_{alg}$ (just as good).
+3. If $S_{alg}$ is a solution for $I_{alg}$, then $S_{oracle} = $ ReverseSolutionMap$(S_{alg})$ is a solution for $I_{oracle}$ (just as good).
+
+Together, 2 and 3 say yes instances map to yes instances and no instances map to no instances.
+
+## Problems, algorithms, time
+
+A **computational problem** $P$ maps each input $I$ that meets the precondition to the required output (sorting, "should the car turn?").
+An **algorithm** $A$ solves $P$ if for every valid input $I$, $A$ halts with $A(I) = P(I)$.
+
+$\text{Time}_A(n) = \max_{|I| = n} \text{Time}(A, I)$, the worst case over inputs of size $n$.
+The **size** $n = |I|$ is the number of **bits** to write $I$ down. Seconds vs lines of code, bits vs ASCII characters only change a constant factor.
+
+**The time of a problem** is the time of its fastest algorithm. An upper bound needs one algorithm. A lower bound must beat *every* algorithm, which is why lower bounds are so hard and why we use reductions instead.
+
+| Name | Time |
+|---|---|
+| constant | $\Theta(1)$ |
+| linear | $\Theta(n)$ |
+| polynomial ("practical") | $n^{\Theta(1)}$ |
+| exponential | $2^{\Theta(n)}$ |
+
+### Input size is bits, not value
+
+If the input is an integer $W$, its size is about $\log_2 W$ bits, **not** $W$. The value is exponentially larger than the size.
+
+Tiny example: knapsack's DP runs in $\Theta(nW)$. With $W = 2^{100}$ written in 100 bits, that is $n \cdot 2^{100}$ steps for an input of about $100n$ bits. So it is **pseudo-polynomial**: polynomial in the *value* $W$, exponential in the *size* $\log W$. That is why knapsack and subset sum can have a DP and still be NP-complete.
+
+## Optimization vs decision, and witnesses
+
+An **optimization problem** has instances $I$, an (exponentially large) set of solutions $S$, a rule for which are valid, and a cost. Goal: a valid solution of best cost.
+
+To make it a **decision** problem, add a threshold: "Does network $G$ have a flow of value at least 17?" The answer is Yes or No.
+The solution that proves Yes is a **witness** (or proof).
+
+## P, NP, co-NP
+
+**Poly**: there is an algorithm $A$ and a constant $c$ with $A(I) = P(I)$ and $\text{Time}(A, I) \le |I|^c$ for all $I$.
+
+**NP** (Non-deterministic Polynomial time, defined by Jeff's dad Jack Edmonds):
+
+Intuition: if $I$ is a yes instance, a **fairy godmother** can hand you a small witness $S$, and your non-believing poly-time **boss** can check it. If $I$ is a no instance, there is likely no such witness.
+
+Formal:
+
+$$
+P \in NP \iff \exists\, \text{Valid}, c \;\; \forall I \;\; \big[ P(I) = \text{Yes} \iff \exists S\; \text{Valid}(I, S) \big] \text{ and } \text{Time}(\text{Valid}(I,S)) \le |I|^c
+$$
+
+The key point: Valid runs in time polynomial **in $|I|$**. So Valid can only read $|S| \le |I|^c$ bits, and there are at most $2^{|I|^c}$ possible witnesses.
+**Brute force** tries them all: about $2^{|I|^c}$ time. So $NP \subseteq Exp$.
+
+Tiny example: SAT. Instance: a circuit (or formula). Witness: an assignment. Valid: percolate T/F through the gates and check the output is T. Linear time.
+
+**co-NP**: a fairy godmother can give a small witness that $I$ is a **No** instance.
+- SAT is in NP. "Is this formula a **tautology** (true for every setting)?" is in co-NP: one bad setting is a short proof of No. A proof of Yes seems to need all $2^n$ settings.
+- Network flow "is there a flow of value $\ge k$?" is in both: a flow proves Yes, a cut proves No. (It is also in P.) But in general, being in NP $\cap$ co-NP does **not** (likely) mean being in P.
+
+**The picture (Venn diagram, Q18):**
+
+- $P \subseteq NP \cap \text{co-}NP$. If you can solve it in poly time you do not even need the fairy godmother.
+- $NP \cup \text{co-}NP \subseteq Exp \subseteq$ Computable.
+- NP-complete sits at the top of the NP circle, above P. co-NP-complete (like not-SAT) at the top of co-NP.
+- Halting is **recognizable** (acceptable): a yes witness is the halting computation, arbitrarily long but finite. That is NP's definition without the poly-time bound on Valid. Halting is not even computable.
+- Most natural problems in NP are either in P or NP-complete. The famous exceptions: **factoring** and **graph isomorphism** (status unknown).
+
+**P vs NP**: can every problem in NP be solved in poly time? Open. Most people believe no.
+
+## Reductions
+
+<Callout kind="idea">
+
+It is hard to prove $P_{harder}$ is hard. It is easier to prove $P_{easier}$ is easy: pretend you have an algorithm for $P_{harder}$ and use it as a subroutine.
+
+</Callout>
+
+$P_{alg} \le P_{oracle}$ means: **design an algorithm for $P_{alg}$ using a supposed algorithm for $P_{oracle}$ as a subroutine.** The supposed algorithm is the **oracle** (like the burning bush on the mountain, or Delphi). $\le_{poly}$ means the extra work is poly time.
+
+Read it as: $P_{alg}$ is "at least as easy as" $P_{oracle}$. $P_{oracle}$ is "at least as hard as" $P_{alg}$.
+
+```
+algorithm Alg_alg(I_alg)
+  <pre-cond>:  I_alg is an instance of P_alg
+  <post-cond>: whether I_alg has a solution S_alg, and if so return one
+begin
+  I_oracle = InstanceMap(I_alg)
+  <ans_oracle, S_oracle> = Alg_oracle(I_oracle)
+  if (ans_oracle = Yes) then
+    ans_alg = Yes
+    S_alg = SolutionMap(S_oracle)
+  else
+    ans_alg = No
+    S_alg = nil
+  end if
+  return <ans_alg, S_alg>
+end algorithm
+```
+
+**What a reduction $P_{alg} \le P_{oracle}$ proves** (slide 135, the table everyone gets backwards):
+
+| If you know | Then |
+|---|---|
+| $P_{oracle}$ has a fast algorithm | $P_{alg}$ has one (just run Alg_alg). |
+| $P_{alg}$ has no fast algorithm | $P_{oracle}$ has none (contrapositive). |
+| $P_{alg}$ has a fast algorithm | nothing about $P_{oracle}$. |
+| $P_{oracle}$ has no fast algorithm | nothing about $P_{alg}$. |
+
+Easiness flows left (oracle to alg). Hardness flows right (alg to oracle).
+
+**Purposes of reductions:** design new algorithms (Matching $\le$ Network Flow), argue a problem is hard (SAT $\le$ new problem), and find problems that are "the same" (Scheduling $\equiv$ Colouring).
+
+## NP-hard and NP-complete
+
+- **NP-hard**: as hard as everything in NP: $\forall P' \in NP,\; P' \le_{poly} P$.
+- **Cook (U of Toronto, 1971)**: every $P' \in NP$ reduces to (Circuit) SAT. So SAT is NP-complete, and "P is NP-hard" is equivalent to the easier check **$SAT \le_{poly} P$** (by chaining reductions).
+- **NP-complete** = NP-hard **and** in NP.
+
+If any NP-hard problem has a poly-time algorithm, then every NP problem does and P = NP. If (as believed) P $\ne$ NP, no NP-complete problem has a poly-time algorithm. But nobody has proved that.
+
+NP-hard does not require being in NP. Halting is NP-hard (SAT $\le$ Halting) but not in NP.
+
+**Why you care:** if your boss gives you a new problem and you prove it NP-complete, stop looking for a poly algorithm that works on every instance. Use heuristics (Davis-Putnam backtracking for SAT) or approximations (knapsack within a factor $1 + \epsilon$ in $\Theta(n^2 / \epsilon)$). And hardness is useful: cryptography depends on it.
+
+## The reductions in the slides
+
+### 3-SAT ≤ Vertex Cover (the "Quick Reduction")
+
+Vertex Cover: given $\langle G, k \rangle$, can you pick $k$ vertices so every edge has at least one picked end? (Cities and roads: can $k$ gas stations service every road?)
+
+InstanceMap:
+- **Variable gadget:** for each variable $x$, an edge $x_T$ to $x_F$. One end must be taken. $k$ is too small to take both, so $x$ is true or false, not both.
+- **Clause gadget:** for each clause, a triangle of its three literals. Two vertices must be taken. $k$ is too small to take three.
+- **Clause to variable edges:** each clause node to the variable vertex that makes it true ($a \to a_T$, $\neg b \to b_F$). The one clause node not taken must have this edge covered by the assignment, so that literal satisfies the clause.
+- $k = \#var + 2\,\#clauses$.
+
+### 3-SAT ≤ Independent Set
+
+Independent Set: given $\langle G, k \rangle$, are there $k$ vertices with no edge between any two?
+
+InstanceMap: a **triangle per clause** (one node per literal), an edge between every **$x$ and $\neg x$** in different clauses, and **$k = \#clauses$**.
+- Satisfying assignment to IS (ReverseSolutionMap): pick one true literal per clause. One per triangle, and never both $x$ and $\neg x$.
+- IS to assignment (SolutionMap): $k$ nodes, at most one per triangle, so exactly one per clause. Make each picked literal true. No conflict edges inside, so this is consistent. Unmentioned variables are free.
+
+Type your own formula. Switch to the slides' Vertex Cover version to compare the gadgets.
+
+<SatReduction />
+
+### Independent Set, Vertex Cover, Clique
+
+$S$ is independent in $G$ $\iff$ every edge has an end outside $S$ $\iff$ $V - S$ is a vertex cover $\iff$ $S$ is a clique in the complement graph $\bar G$.
+So $\langle G, k \rangle \in IS \iff \langle G, n-k \rangle \in VC \iff \langle \bar G, k \rangle \in Clique$. All three are NP-complete.
+
+<Complement />
+
+### Clause-SAT ≤ Card Puzzle
+
+Card puzzle: cards with two columns of hole positions, a box with a column of X's. Flip or don't flip each card, stack them, and cover every X (holes don't cover).
+
+| Card puzzle | Clause-SAT |
+|---|---|
+| card $v$ (front $v$, back $\neg v$) | variable $v$ |
+| row $j$ | clause $j$ |
+| non-hole in row $j$, left column | $v$ appears positively in clause $j$ |
+| non-hole in row $j$, right column | $v$ appears negatively in clause $j$ |
+| card flipped | variable negated (set false) |
+| every X covered | every clause satisfied |
+
+The logic sentences line up exactly: $\exists S\; \forall \text{row } r\; \exists \text{card } z$ "z covers row r" matches $\exists S\; \forall \text{clause } C\; \exists \text{var } x$ "x satisfies C". Jeff proves it by playing the prover/adversary game: the oracle promises a covering, you turn it into an assignment, the adversary picks a clause, you name the card covering that row as the variable.
+
+### The others
+
+- **Clause-SAT is NP-complete** because 3-SAT is a special case: anything that solves every Clause-SAT instance solves every 3-SAT instance (3-SAT $\le$ Clause-SAT), and Clause-SAT is in NP.
+- **Course Scheduling $\equiv$ Graph Colouring**: course $\to$ node, "can't be at the same time" $\to$ edge, time slot $\to$ colour. Cosmetically different, substantially the same. Reductions both ways.
+- **Matching $\le$ Network Flow**: add $s$ and $t$, give each edge capacity 1, run max flow. Used to get an **algorithm**, so it shows Matching is easy.
+- **Plane design $\le$ Circuit-SAT**: $\text{Valid}_{plane}(I, ?)$ can be compiled into a circuit $C$; a satisfying input of $C$ is a great plane.
+- **Circuit-SAT $\le$ 3-Colouring**: wires become nodes, each gate becomes a **gadget** graph (found by Rudich with a computer search). Colour T = green, F = red, plus a third colour. Each gadget is 3-colourable exactly when its output colour equals the gate's function of its inputs. So the circuit is satisfiable iff the graph is 3-colourable.
+- 2-colouring is easy (in P). 3-colouring is NP-complete.
+
+### Also NP-complete (standard facts, not proved in the slides)
+
+- **Subset Sum** (is there a subset summing to exactly $T$?) and **Knapsack** (weight $\le W$, value $\ge V$?). Both have pseudo-polynomial DPs.
+- **Hamiltonian Cycle** (a cycle visiting every node exactly once) and **TSP** decision (a tour of cost $\le k$?). Ham Cycle $\le$ TSP: weight 1 on edges of $G$, weight 2 on non-edges, $k = n$.
+- Not NP-complete, in P: shortest path, MST, matching, network flow, 2-colouring, Euler tour, 2-SAT.
+
+## Worked example: Card puzzle is NP-complete (Q25, Jeff's way)
+
+**0) $P_{card} \in NP$.** Given the cards and an orientation for each, check every X is covered. Poly time.
+
+**5) InstanceMap.** Given clauses, make one row per clause and one card per variable $x$. In row $c$, card $x$ has its left position **not punched** if $x$ appears positively in $c$, and its right position not punched if $x$ appears negatively. Everything else is punched. Add one **extra card**: all left positions punched, no right positions punched. (In this version the box has two columns of X's. The extra card covers the right column when face up.)
+
+**6) SolutionMap.** Given a valid $S_{card}$: if the extra card is flipped, flip the whole deck (coverage does not change). So WLOG the extra card is not flipped. Set $x$ true iff card $x$ is not flipped.
+
+**7) Valid to valid.** Take any clause $c$. The extra card covers the right X of row $c$, so some variable card $x$ covers the left X. If card $x$ is not flipped, its left position in row $c$ is not punched, so $x$ is in $c$ positively and $x$ is true. If flipped, its right position is not punched, so $\neg x$ is in $c$ and $x$ is false. Either way $c$ is satisfied.
+
+**Q25(c), the payoff:** your son can instantly solve any card puzzle. Your boss's "is this plane great?" program compiles to a circuit, then to a 3-colouring graph, then to 3-SAT (a Clause-SAT instance), then to cards. Your son solves it, and you map the solution back through every step to a great plane.
+
+<Callout kind="exam">
+
+This unit is **true/false only** on the final. The statements test:
+
+- The direction of $\le$: which problem is the oracle, and what each direction proves.
+- The definitions of P, NP (witness + poly-time Valid in $|I|$), co-NP, NP-hard, NP-complete.
+- What you must show for NP-complete: in NP **and** a known NP-complete problem reduces **to** the new one.
+- InstanceMap must map yes to yes **and** no to no, in poly time.
+- The details of each reduction: what is a node, what is an edge, what is $k$.
+- Input size is bits. Knapsack's $\Theta(nW)$ is not polynomial.
+- What is known vs believed: P $\ne$ NP is not proved.
+
+Jeff likes "almost true" statements. Read every word: one swapped direction, "all" vs "some", or "known" vs "believed" makes it false.
+
+</Callout>
+
+<Callout kind="trap">
+
+- **Wrong direction.** To prove $P_{new}$ is hard, show $SAT \le P_{new}$ ($P_{new}$ is the oracle). $P_{new} \le SAT$ only shows $P_{new}$ is no harder than SAT, which says nothing about it being hard.
+- **"NP means not polynomial."** No. It means Non-deterministic Polynomial. $P \subseteq NP$, so every easy problem is in NP too.
+- **"NP-complete problems need exponential time."** Not proven. Only true if P $\ne$ NP.
+- **"NP-hard means in NP."** No. NP-complete = NP-hard + in NP. Halting is NP-hard and not in NP.
+- **Forgetting step 0** (in NP) when asked for NP-complete.
+- **Only mapping yes to yes.** The algorithm must also say No correctly, so you need both directions of the iff.
+- **"InstanceMap must be onto / invertible."** No. It only needs to hit some instances, and map each correctly.
+- **Pseudo-poly is not poly.** $\Theta(nW)$ is exponential in the number of bits of $W$.
+- **Witness size.** The witness must be polynomial in $|I|$, and Valid must be poly in $|I|$, not just in $|S|$.
+- **"NP $\cap$ co-NP $\subseteq$ P."** Not known.
+- **Jeff's wording.** The practice test says "prove Card is NP-complete by reducing it to Clause-SAT", but the work is Clause-SAT $\le$ Card (oracle for Card). Always check which one is the oracle.
+
+</Callout>

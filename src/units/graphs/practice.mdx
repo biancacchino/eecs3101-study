@@ -1,0 +1,487 @@
+import { Hint, Solution, Problem } from '../../components/Blocks'
+
+The figures are in the practice PDFs linked on this unit's page. Where a graph matters, it is also written out below as an edge list.
+On the final this unit is true/false, but tracing these by hand is the fastest way to make the facts stick.
+
+<Problem n={1} title="Trace BFS and DFS" source="Practice Q1">
+
+(a) What are the generic loop invariants for searching a graph from a node $s$?
+(b) What extra loop invariant does BFS use?
+(c) What extra loop invariant does DFS use?
+(d) Run BFS and DFS on this directed graph, $s = a$. Edges, each list in left-to-right order:
+$a \to b, c, f, d$; $b \to h, e, c$; $c \to d, f$; $d \to f, g$; $e \to d$; $f \to i$; $h \to f$; $i \to g$.
+
+For each search:
+i. Number the nodes $1, 2, 3, \dots$ in the order they are **found** ($s = 1$), following edges left to right.
+ii. Darken the tree given by $\pi$.
+iii. Which data structure holds the found-but-not-handled nodes?
+iv. Which nodes are in that data structure when node 8 is first found?
+
+<Hint>
+
+BFS: when you handle a node, find *all* its neighbours before moving on. DFS: only follow the *next* edge of the node on top of the stack.
+
+</Hint>
+
+<Solution>
+
+(a) Each node is not found, found-not-handled, or handled, and each found node has a parent $\pi(v)$.
+**Found:** if $v$ is found, there is a path from $s$ to $v$, traced backwards by $v, \pi(v), \pi(\pi(v)), \dots, s$.
+**Handled:** if $v$ is handled, all its neighbours have been found.
+
+(b) So far the nodes have been found in order of their distance from $s$.
+
+(c) The nodes on the stack form a path from $s$ to the current node $u$.
+
+(d) **BFS** (queue): $a{=}1, b{=}2, c{=}3, f{=}4, d{=}5, h{=}6, e{=}7, i{=}8, g{=}9$.
+Tree: $a\to b$, $a \to c$, $a \to f$, $a \to d$, $b \to h$, $b \to e$, $f \to i$, $d \to g$.
+When $i$ (8) is found, $f$ (4) is being handled and the queue holds $d, h, e, i$ (5, 6, 7, 8).
+
+**DFS** (stack): $a{=}1, b{=}2, h{=}3, f{=}4, i{=}5, g{=}6, e{=}7, d{=}8, c{=}9$.
+Tree: $a\to b$, $b \to h$, $h \to f$, $f \to i$, $i \to g$, $b \to e$, $e \to d$, $b \to c$.
+When $d$ (8) is found, the stack holds $a, b, e, d$ (1, 2, 7, 8): a path from $s$, as the invariant says.
+
+You can check both traces in the visualizer on the lesson page.
+
+</Solution>
+</Problem>
+
+<Problem n={2} title="Recursive DFS" source="Practice Q2">
+
+(a) What are the pre and post conditions of the recursive Depth First Search algorithm?
+(b) Trace the iterative and the recursive DFS on the same graph. How do they compare? Same running time?
+
+<Hint>
+
+What has to be true about the bread crumbs when a friend gets called?
+
+</Hint>
+
+<Solution>
+
+(a) **Pre:** a graph (directed or undirected) with some nodes already marked found (bread crumbs) and a node $s'$.
+**Post:** every node reachable from $s'$ without passing through a node marked found is now found.
+
+(b) They are identical. The stack in the iterative algorithm is exactly the recursion stack. Same running time.
+
+</Solution>
+</Problem>
+
+<Problem n={3} title="DFS and cycles" source="Practice Q3">
+
+What extra loop invariant does DFS use? How is it used to look for cycles? If the graph has a cycle, is that cycle guaranteed to be found this way?
+
+<Hint>
+
+What does an edge from the current node to a node that is still on the stack give you?
+
+</Hint>
+
+<Solution>
+
+The nodes on the stack form a path from $s$ to the current node $u$.
+If there is an edge from $u$ to some $v$ on the stack, that is a cycle: $u \to v$, then down the stack path from $v$ back to $u$.
+
+The particular cycle you have in mind might not be found, but **some** cycle will be.
+Let $v$ be the first node of your cycle to go on the stack. Let $u'$ and $u$ be its neighbours on the cycle, with the cycle going $v \to u' \to \dots \to u \to v$.
+Because $u$ is reachable from $v$ through nodes not yet found, $u$ is pushed before $v$ comes off. Before $u$ comes off, the edge $u \to v$ is followed. $v$ is still on the stack, so the algorithm detects a cycle.
+
+</Solution>
+</Problem>
+
+<Problem n={4} title="Topological sort" source="Practice Q4">
+
+Give a total order (topological sort) of the DAG from question 1, using the letters $a, b, \dots$.
+
+<Hint>
+
+Write nodes down as they come **off** the DFS stack, then reverse.
+
+</Hint>
+
+<Solution>
+
+Run DFS from any node (here $s = a$). Nodes come off the stack in the order $g, i, f, h, d, e, c, b, a$.
+Output them in reverse: $a, b, c, e, d, h, f, i, g$.
+
+</Solution>
+</Problem>
+
+<Problem n={5} title="Dijkstra trace" source="Practice Q5">
+
+(a) What are the extra loop invariants for Dijkstra's algorithm?
+(b) Run it on this directed graph (letters are ours, the PDF leaves the nodes unnamed). Edges with weights, left to right:
+$s \to a$ 2, $s \to c$ 8, $s \to e$ 11, $s \to b$ 1;
+$a \to g$ 3, $a \to d$ 1, $a \to c$ 4;
+$b \to e$ 9, $b \to f$ 17;
+$c \to b$ 3, $c \to e$ 2;
+$d \to g$ 1, $d \to c$ 2, $d \to b$ 1;
+$e \to h$ 1; $g \to e$ 5, $g \to h$ 5; $h \to f$ 1.
+
+i. Number the nodes in the order they are **handled** ($s = 1$).
+ii. Darken the $\pi$ tree.
+iii. Which data structure holds the found-but-not-handled nodes?
+iv. For each node, list every value $d$ takes during the run.
+
+<Hint>
+
+Each time you handle the smallest-$d$ node, update every out-neighbour with $\min(d(v), d(u) + w)$. Record every change.
+
+</Hint>
+
+<Solution>
+
+(a) **Handled:** for each handled $v$, $d(v)$ and $\pi(v)$ give a shortest length and a shortest path from $s$ (and this path uses only handled nodes).
+**Found:** for each unhandled $v$, $d(v)$ and $\pi(v)$ give the shortest length and path among the **handled paths**: paths that start at $s$, visit any number of handled nodes, then follow one last edge to a node that may or may not be handled.
+
+(b) i. $s{=}1, b{=}2, a{=}3, d{=}4, g{=}5, c{=}6, e{=}7, h{=}8, f{=}9$.
+
+ii. Tree: $s \to a$, $s \to b$, $a \to d$, $d \to g$, $d \to c$, $c \to e$, $e \to h$, $h \to f$.
+
+iii. A priority queue (keyed by $d$).
+
+iv.
+
+| node | $d$ values |
+|---|---|
+| $s$ | 0 |
+| $b$ | 1 |
+| $a$ | 2 |
+| $d$ | 3 |
+| $g$ | 5, 4 |
+| $c$ | 8, 6, 5 |
+| $e$ | 11, 10, 9, 7 |
+| $h$ | 9, 8 |
+| $f$ | 18, 9 |
+
+</Solution>
+</Problem>
+
+<Problem n={6} title="BFS vs Dijkstra with unit weights" source="Practice Q6">
+
+On a graph where every edge weight is 1, compare BFS and Dijkstra. How do their choices of the next node to handle, and their loop invariants, compare?
+
+<Hint>
+
+In what order does BFS put nodes into its queue?
+
+</Hint>
+
+<Solution>
+
+With all weights 1, the two computations are identical.
+BFS handles the first node in its queue, Dijkstra the node with the smallest $d(v)$. But BFS's invariant says nodes are found and queued in order of distance, so "next in the queue" *is* "next smallest $d(v)$".
+
+BFS's invariant says $d(v)$ is correct as soon as $v$ is **found**. Dijkstra only promises it once $v$ is **handled**.
+With weights 1, though, when Dijkstra first finds $v$ it already sets $d(v)$ to the shortest length, and it never changes again.
+
+</Solution>
+</Problem>
+
+<Problem n={7} title="Finish a max flow and prove it optimal" source="Practice Q7">
+
+Starting from the flow below (flow/capacity), complete the network flow algorithm and prove the resulting flow is optimum.
+Our names: $m$ middle, $x$ bottom-left, $y$ bottom-right.
+$s\to t$ 7/7, $s \to m$ 4/4, $s \to x$ 2/9, $m \to t$ 2/2, $y \to t$ 4/10, $x \to m$ 0/4, $m \to x$ 2/3, $m \to y$ 0/3, $y \to m$ 0/2, $x \to y$ 4/4, $y \to x$ 0/2.
+
+<Hint>
+
+Build the augmentation graph. The arc $x \to m$ can carry its own spare capacity *plus* the flow you could undo on $m \to x$.
+
+</Hint>
+
+<Solution>
+
+The given flow has rate $7 + 4 + 2 = 13$.
+
+**Augmentation graph.** For each edge with flow $f$ and capacity $c$ (and reverse capacity $c'$ with flow 0): forward arc $c - f + 0$, backward arc $f + c' - 0$.
+From $s$, only $x$ is reachable directly ($s \to x$ has 7). $x \to m$ has $4 + 2 = 6$, $m \to y$ has 3, $y \to t$ has 6.
+
+**Augmenting path** $s, x, m, y, t$, bottleneck $w = 3$.
+
+**New flow.** Add $w$ when the path goes forward through an edge, subtract when it goes backward. This raises the total from $s$ to $t$ while possibly lowering the flow on some edges, and keeps flow in = flow out at each node.
+$s \to x$ 5/9; $m \to x$ drops to 0/3 and $x \to m$ becomes 1/4; $m \to y$ 3/3; $y \to t$ 7/10. Rate $= 7 + 4 + 5 = 16$.
+
+**Cut.** In the new augmentation graph, $t$ is not reachable. $U$ = nodes reachable from $s$ = $\{s, x, m\}$, $V = \{y, t\}$.
+Edges from $U$ to $V$: $s \to t$, $m \to t$, $m \to y$, $x \to y$, all at capacity. Edges from $V$ to $U$ carry no flow.
+$\text{cap}(U, V) = 7 + 2 + 3 + 4 = 16$.
+
+**Proof.** The flow witnesses that a rate of 16 is achievable. The cut witnesses that no flow can be bigger than 16. So the max flow is 16 and this flow is optimal.
+Symmetrically, the cut witnesses that a cut of capacity 16 exists and the flow witnesses that no cut is smaller, so this cut is a min cut.
+
+</Solution>
+</Problem>
+
+<Problem n={8} title="How slow can it be?" source="Practice Q8">
+
+Network (Figure 1): $s \to a$, $s \to b$, $a \to t$, $b \to t$ each have capacity $c$; the cross edge $b \to a$ has capacity 1.
+A lucky run pushes $c$ along $s,a,t$ then $c$ along $s,b,t$. An unlucky run might pick $s, b, a, t$, which carries only 1.
+Suppose the algorithm always takes the worst legal step. Use a loop invariant: what does the flow look like after $2i$ iterations?
+
+(a) Worst-case number of iterations as a function of $c$?
+(b) As a function of the number of edges $m$?
+(c) What is the official "size" of a network?
+(d) Worst-case number of iterations as a function of the size?
+
+<Hint>
+
+The unlucky path alternates: once forwards through $b \to a$, then once backwards through it.
+
+</Hint>
+
+<Solution>
+
+**Loop invariant:** after $2i$ iterations, each of the four diamond edges carries $i$ and the cross edge $b \to a$ carries 0.
+Next iteration: push 1 along $s, b, a, t$ (cross edge now 1/1). The one after: push 1 along $s, a, b, t$, which goes backwards through $b \to a$ and removes that 1.
+Now each diamond edge carries $i + 1$ and the cross edge 0, so the invariant holds after $2i + 2$ iterations.
+
+(a) $2c$ iterations.
+(b) Unbounded: fix the 5 edges and grow $c$, and the number of iterations grows with it.
+(c) The number of bits to write down the edges and their capacities: $\text{size} = 4\log c + \Theta(1)$.
+(d) $2c = 2^{\Theta(\text{size})}$. Exponential time.
+
+</Solution>
+</Problem>
+
+<Problem n={9} title="Min cut algorithm" source="Practice Q9">
+
+Give an algorithm for the Min Cut problem: given $\langle G, s, t\rangle$ with capacities, find a cut $C = \langle U, V\rangle$ with $s \in U$, $t \in V$ minimizing $\text{cap}(C) = \sum_{u \in U}\sum_{v \in V} c\langle u,v\rangle$. Prove it is correct.
+
+<Hint>
+
+You have already been told how to do this.
+
+</Hint>
+
+<Solution>
+
+Run the max flow algorithm on $\langle G, s, t\rangle$. Besides a max flow, it returns a cut ($U$ = nodes reachable from $s$ in the final augmentation graph) whose capacity $C$ equals the value of the flow.
+The cut witnesses that a cut of capacity $C$ exists. The flow witnesses that no cut can be smaller than $C$ (every cut is at least every flow). So this cut is a min cut.
+
+</Solution>
+</Problem>
+
+<Problem n={10} title="Network flow as a linear program" source="Practice Q10">
+
+Express the network flow instance in Figure 1 (question 8) as a linear program.
+
+<Hint>
+
+Variables: one per edge. Objective: the rate. Two kinds of constraints.
+
+</Hint>
+
+<Solution>
+
+The variables are the flows $F\langle u,v\rangle$ on each edge.
+Maximize $\text{rate}(F) = \sum_v \big(F\langle s,v\rangle - F\langle v,s\rangle\big)$.
+For each edge, the capacity constraint $F\langle u,v\rangle \le c\langle u,v\rangle$ (and $F\langle u,v\rangle \ge 0$).
+For each node $u \notin \{s, t\}$, the no-leaks constraint $\sum_v F\langle v,u\rangle = \sum_v F\langle u,v\rangle$.
+
+For Figure 1 that is: maximize $F_{sa} + F_{sb}$ subject to
+$0 \le F_{sa}, F_{sb}, F_{at}, F_{bt} \le c$, $\ 0 \le F_{ba} \le 1$,
+$F_{sa} + F_{ba} = F_{at}$ (node $a$), $\ F_{sb} = F_{ba} + F_{bt}$ (node $b$).
+
+</Solution>
+</Problem>
+
+<Problem n={11} title="Hall's theorem (too hard for a test)" source="Practice Q11">
+
+$G = (L \cup R, E)$ is bipartite. A matching is a set of edges where each node appears at most once. For $A \subseteq L$, $N(A) = \lbrace v \in R \mid \exists u \in A,\ (u,v) \in E \rbrace$.
+Hall's theorem: there is a matching covering every node of $L$ iff $\forall A \subseteq L,\ |A| \le |N(A)|$.
+
+(a) For the two bipartite graphs in the PDF ($L = \lbrace 1..5 \rbrace$, $R = \lbrace A..E \rbrace$), give a short witness that each has a perfect matching or that it does not. In the first graph, nodes 1, 3 and 5 only have edges to $B$ and $D$.
+(b) ⇒: Suppose a matching covers $L$, with $M(u) \in R$ the partner of $u$. Prove $\forall A \subseteq L,\ |A| \le |N(A)|$.
+(c) Build the network: $s$ to every node of $L$ (capacity 1), the edges $E$ from $L$ to $R$ (capacity $\infty$), every node of $R$ to $t$ (capacity 1). Take any cut $(U, V)$. Assuming $\forall A \subseteq L,\ |A| \le |N(A)|$, prove $\text{cap}(U, V) \ge |L|$.
+(d) ⇐: Assuming $\forall A \subseteq L,\ |A| \le |N(A)|$, prove a matching covers $L$. Use everything you know about network flow.
+(e) Suppose for some integer $k \ge 1$ every node in $L$ has degree at least $k$ and every node in $R$ has degree at most $k$. Prove a matching covers $L$.
+
+<Hint>
+
+For (c), let $A = U \cap L$. Each node of $N(A)$ is either in $V$ (an infinite edge crosses) or in $U$ (its edge to $t$ crosses). For (e), count edges leaving $A$.
+
+</Hint>
+
+<Solution>
+
+(a) The first has no perfect matching. Let $A = \{1, 3, 5\}$; then $N(A) = \{B, D\}$. Since $|A| > |N(A)|$, three nodes cannot be matched into two, and Hall's theorem says there is no matching.
+The second has one. Witness: $1\text{-}A$, $2\text{-}D$, $3\text{-}E$, $4\text{-}B$, $5\text{-}C$.
+
+(b) Take any $A \subseteq L$. The set $B = \{M(u) \mid u \in A\}$ has $|A|$ distinct nodes and $B \subseteq N(A)$. So $|A| \le |N(A)|$.
+
+(c) Let $A = U \cap L$. Take any $v \in N(A)$; some $u \in A \subseteq U$ has an edge to $v$.
+If $v \in V$, the edge $\langle u, v\rangle$ crosses the cut with capacity $\infty$, and the cut is far above $|L|$.
+Otherwise $v \in U$, so its edge to $t$ crosses the cut.
+Also each $u \in L - A$ is in $V$, so the edge $s \to u$ crosses the cut.
+So at least $|N(A)| + (|L| - |A|) \ge |A| + |L| - |A| = |L|$ edges of capacity 1 cross the cut.
+
+(d) There is a matching of size $|L|$ iff the max flow is $|L|$ iff the min cut is $|L|$.
+The cut with $s$ alone on one side has exactly $|L|$ edges crossing (from $s$ to $L$). By (c), every cut has at least $|L|$. So the min cut is $|L|$, so the max flow is $|L|$, so there is a matching with $|L|$ edges, and every node of $L$ is matched.
+
+(e) By (d) it is enough to show $|A| \le |N(A)|$ for every $A \subseteq L$.
+Each node of $A$ has degree at least $k$, so at least $k|A|$ edges leave $A$. All of them enter $N(A)$, and each node of $N(A)$ has degree at most $k$, so at most $k|N(A)|$ edges enter it.
+So $k|A| \le \#\text{leave } A \le \#\text{enter } N(A) \le k|N(A)|$, which gives $|A| \le |N(A)|$.
+
+</Solution>
+</Problem>
+
+## 2014 unit test
+
+Fall 2014, Unit Test 3 of 5 (half an hour). It mixes in earlier units, and question 6 is from the NP unit. All solutions below are Jeff's.
+
+<Problem n="T1" title="Quantifiers" source="2014 test Q1">
+
+A computational problem $P$ maps inputs $I$ to required outputs $P(I)$. An algorithm $A$ maps inputs to actual outputs $A(I)$. $\text{Time}(A, I)$ is its running time on $I$.
+Use quantifiers (in standard form) to say "$P$ is computable in time $3n^2$". How does the prover-adversary game prove it?
+
+<Hint>
+
+Who picks the algorithm, and who picks the input?
+
+</Hint>
+
+<Solution>
+
+$$
+\exists A\ \forall I\ \big[ A(I) = P(I) \text{ and } \text{Time}(A, I) \le 3|I|^2 \big]
+$$
+
+The prover provides an algorithm $A$. The adversary provides an input $I$. The prover wins if $A$ gives the correct answer and uses at most $3|I|^2$ time.
+
+</Solution>
+</Problem>
+
+<Problem n="T2" title="Classify and sum" source="2014 test Q2">
+
+For each $f$: give a $\Theta$ approximation, classifying it into $\Theta(1)$, $2^{\Theta(n)}$, $\log^{\Theta(1)}(n)$ or $n^{\Theta(1)}$, and name the class. Then approximate $\Theta\big(\sum_{i=1}^n f(i)\big)$: which result did you use, and what type of sum is it?
+
+(a) $f(n) = 5 \cdot n^{5.5} \log^{100}(n)$
+(b) $f(n) = 5 \cdot 3^{4n} n^{100}$
+(c) $f(n) = 5 + \sin(n^2)$
+
+<Hint>
+
+Look at the base $b^a$ and the power $d$ in $f(n) = \Theta(b^{an} n^d \log^e n)$.
+
+</Hint>
+
+<Solution>
+
+(a) $\Theta(n^{5.5}\log^{100} n)$, between $n^{5.5}$ and $n^{5.6}$ for big $n$, so $n^{\Theta(1)}$: **polynomial**.
+Sum: $b^a = 1$ and $d = 5.5 > -1$, so it is arithmetic and half the terms are about equal. $\sum = \Theta(n \cdot f(n)) = \Theta(n^{6.5}\log^{100} n)$.
+
+(b) $\Theta(3^{4n} n^{100})$, between $2^{n}$ and $2^{100n}$ for big $n$, so $2^{\Theta(n)}$: **exponential**.
+Sum: $b^a = 3^4 = 81 > 1$, so it is geometric increasing and dominated by the last term. $\sum = \Theta(f(n)) = \Theta(3^{4n} n^{100})$.
+
+(c) The $n^2$ is a trick: $\sin$ is always between $-1$ and $1$, so $f(n)$ stays between 4 and 6. $f(n) \in \Theta(1)$: **constant**.
+(Not asked: $\sin(n^2)$ alone would not be $\Theta(1)$, because things in $\Theta(1)$ must be positive for big $n$.)
+Sum: $b^a = 1$, $d = 0 > -1$, arithmetic. $\sum = \Theta(n \cdot f(n)) = \Theta(n)$.
+
+</Solution>
+</Problem>
+
+<Problem n="T3" title="Dijkstra mid-run" source="2014 test Q3">
+
+Undirected graph, start node $a$. Edges: $a\text{-}b$ 24, $a\text{-}d$ 13, $b\text{-}d$ 3, $b\text{-}e$ 4, $b\text{-}c$ 18, $d\text{-}e$ 8, $c\text{-}e$ 8, $c\text{-}h$ 2, $e\text{-}h$ 70.
+Nodes $a, d, b$ have been handled.
+
+(a) Give the current $d$ value of every node. (Think about what the loop invariant says $d$ is.)
+(b) Take one more step of Dijkstra. Include any $\pi$ that changes.
+
+<Hint>
+
+For unhandled nodes, $d$ is the shortest **handled** path: through $a, d, b$ only, then one last edge.
+
+</Hint>
+
+<Solution>
+
+(a) $d(a) = 0$, $d(d) = 13$, $d(b) = 16$ (via $d$), $d(e) = 20$ (via $b$: $16 + 4$), $d(c) = 34$ (via $b$: $16 + 18$), $d(h) = \infty$.
+
+(b) Handle $e$ (smallest unhandled, 20). Then $d(c) = \min(34, 20 + 8) = 28$ with $\pi(c) = e$, and $d(h) = \min(\infty, 20 + 70) = 90$ with $\pi(h) = e$.
+
+</Solution>
+</Problem>
+
+<Problem n="T4" title="Careful running time" source="2014 test Q4">
+
+```
+algorithm Careful(n)
+  pre: n is an integer.  post: Q(n) "Hi"s are printed
+  if n <= 1: PrintHi(1)
+  else
+    loop i = 1..n:  PrintHi(i)
+    loop i = 1..8:  Careful(n/2)
+
+algorithm PrintHi(n)
+  pre: n is an integer.  post: n^2 "Hi"s are printed
+  loop i = 1..n^2: Print("Hi")
+```
+
+(a) Give and solve the recurrence for the number of "Hi"s $Q(n)$, with a sentence of intuition.
+(b) What is the running time as a function of the **size of the input**? Careful!
+
+<Hint>
+
+The top loop prints $\sum_{i=1}^n i^2$. For (b), how many bits does it take to write $n$?
+
+</Hint>
+
+<Solution>
+
+(a) $Q(n) = 8Q(n/2) + \sum_{i=1}^n i^2 = 8Q(n/2) + \Theta(n^3)$. Here $\frac{\log a}{\log b} = \frac{\log 8}{\log 2} = 3 = c$, so all $\log n$ levels have about the same work. $Q(n) = \Theta(n^3 \log n)$.
+
+(b) The input size is $s = \log_2 n$ bits. $T(s) = \Theta(n^3 \log n) = \Theta\big((2^s)^3 \log 2^s\big) = \Theta(2^{3s} s)$. **Exponential time.**
+
+</Solution>
+</Problem>
+
+<Problem n="T5" title="Network flow" source="2014 test Q5">
+
+Network, flow/capacity (this flow is valid):
+$s \to a$ 6/6, $s \to c$ 6/10, $c \to s$ 0/2, $c \to a$ 2/2, $a \to b$ 5/7, $a \to d$ 3/3, $d \to b$ 2/2, $c \to d$ 4/9, $b \to t$ 7/17, $d \to t$ 5/5.
+
+(a) Trace one iteration of the network flow algorithm: give the augmentation graph and the new flow.
+(b) Prove no flow is better than the new one.
+(c) Give an algorithm for Min Cut and briefly prove it works (about four sentences).
+
+<Hint>
+
+The only way out of $c$ toward $b$ goes through $d$, then *backwards* along $a \to d$.
+
+</Hint>
+
+<Solution>
+
+(a) The given rate is $6 + 6 = 12$. In the augmentation graph the path is $s \to c$ (4), $c \to d$ (5), $d \to a$ (3, undoing flow on $a \to d$), $a \to b$ (2), $b \to t$ (10). Bottleneck $w = 2$.
+New flow: $s \to c$ 8/10, $c \to d$ 6/9, $a \to d$ 1/3, $a \to b$ 7/7, $b \to t$ 9/17; everything else unchanged.
+
+(b) The rate is now $f(s,a) + f(s,c) = 6 + 8 = 14$. In the new augmentation graph, $s$ reaches only $a, c, d$. The cut $U = \{s, a, c, d\}$, $V = \{b, t\}$ has capacity $c(a,b) + c(d,b) + c(d,t) = 7 + 2 + 5 = 14$.
+The flow witnesses that a rate of 14 is achievable. The cut witnesses that no flow can be bigger than 14. So the max flow is 14 and this flow is optimal.
+
+(c) Given $\langle G, s, t\rangle$, run the max flow algorithm. It returns a flow and a cut with equal values. The cut witnesses that a cut this small exists. The flow witnesses that no smaller cut exists, or else this flow could not be achieved.
+
+</Solution>
+</Problem>
+
+<Problem n="T6" title="NP (from the NP unit)" source="2014 test Q6">
+
+(a) What does it mean for a problem $P$ to be in NP?
+(b) What does it mean for $P$ to be NP-complete?
+
+<Hint>
+
+(a) is about checking a witness. (b) has two parts.
+
+</Hint>
+
+<Solution>
+
+(a) Yes instances $I$ of $P$ have a solution (witness, proof) $S$ such that, given $S$, you can prove in poly time that $I$ is a yes instance.
+Given $I$ and $S$, it is easy to check whether $S$ is valid for $I$; the time (and the size of $S$) must be polynomial in the size of $I$. An instance is a yes instance iff such a solution exists.
+
+(b) $P$ is in NP and is NP-hard.
+$P$ is NP-hard iff, given a poly time algorithm for $P$, you could design a poly time algorithm for every problem $P'$ in NP. It is strongly believed that not every problem in NP has a poly time algorithm, so likely $P$ does not either.
+
+</Solution>
+</Problem>

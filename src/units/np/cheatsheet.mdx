@@ -1,0 +1,68 @@
+## Prove $P_{new}$ is NP-complete
+
+- [ ] **Step 0: $P_{new} \in NP$.** Witness $S$, Valid$(I,S)$ poly in $|I|$.
+- [ ] **Overview:** prove $P_{known} \le_{poly} P_{new}$ ($P_{new}$ = oracle). Contrapositive: $P_{new}$ in Poly $\Rightarrow$ $P_{known}$ in Poly.
+- [ ] 1 Know the oracle's input and Yes/No. 2 Know the alg's input and Yes/No.
+- [ ] 3 InstanceMap $I_{oracle}$ = InstanceMap$(I_{alg})$, poly time.
+- [ ] 4 Alg: map, call oracle, return same answer (+ SolutionMap$(S_{oracle})$).
+- [ ] 5 Prove: $I_{alg}$ yes $\iff$ $I_{oracle}$ yes $\iff$ oracle yes $\iff$ Alg yes. (SolutionMap valid to valid AND ReverseSolutionMap valid to valid.)
+- [ ] 6 Conclude NP-hard; with step 0, NP-complete.
+
+## What $P_{alg} \le P_{oracle}$ proves
+
+| Known | Conclusion |
+|---|---|
+| oracle in P | alg in P |
+| alg hard | oracle hard |
+| alg in P | nothing |
+| oracle hard | nothing |
+
+## Classes
+
+| Class | Meaning |
+|---|---|
+| P | $\exists A, c$: $A(I) = P(I)$, time $\le \lvert I\rvert ^c$ |
+| NP | poly Valid$(I,S)$ (poly in $\lvert I\rvert $); yes $\iff \exists S$ valid. $\lvert S\rvert  \le \lvert I\rvert ^c$, $\le 2^{\lvert I\rvert ^c}$ witnesses |
+| co-NP | short checkable witness for **No** |
+| NP-hard | $\forall P' \in NP$, $P' \le_{poly} P$ $\iff$ $SAT \le_{poly} P$ |
+| NP-complete | NP-hard **and** in NP |
+| Recognizable | NP without poly bound (Halting) |
+
+$P \subseteq NP \cap \text{co-}NP$ · $NP \cup \text{co-}NP \subseteq Exp \subseteq$ Computable · P vs NP open · Unknown: factoring, graph isomorphism · Cook 1971: Circuit-SAT NP-complete.
+
+## Reductions
+
+| Reduction | InstanceMap | $k$ |
+|---|---|---|
+| 3-SAT $\le$ IS | triangle per clause, edge $x$ to $\neg x$ | #clauses |
+| 3-SAT $\le$ VC (slides) | edge $x_T x_F$, triangle per clause, clause node to true-making var node | #var + 2 #clauses |
+| IS $\le$ VC | same $G$ | $n - k$ |
+| IS $\le$ Clique | complement $\bar G$ | $k$ |
+| 3-SAT $\le$ Clause-SAT | identity (special case) | |
+| Clause-SAT $\le$ Card | var = card, clause = row, left non-hole = $+$, right = $-$, flip = negate | |
+| Scheduling $\equiv$ Colouring | course = node, conflict = edge, slot = colour | |
+| Matching $\le$ Flow | add $s$, $t$, capacity 1 (shows matching **easy**) | |
+| Plane $\le$ Circuit-SAT | compile $\text{Valid}_{plane}$ to a circuit | |
+| Circuit-SAT $\le$ 3-Col | gate = gadget, T = green, F = red | |
+| Ham Cycle $\le$ TSP | edge weight 1, non-edge 2 | cost $\le n$ |
+
+NP-complete: SAT, 3-SAT, Clause-SAT, IS, VC, Clique, 3-Col, Scheduling, Subset Sum, Knapsack, Ham Cycle, TSP, Card.
+In P: 2-Col, 2-SAT, shortest path, MST, matching, flow, Euler tour.
+
+## Size and time
+
+- Size = **bits**. Integer $W$ has size $\log W$.
+- Knapsack / Subset Sum DP $\Theta(nW)$ = **pseudo-polynomial**, exponential in input size.
+- Brute force NP: $2^{|I|^c}$.
+- Practice: heuristics (Davis-Putnam), approximation (knapsack $1+\epsilon$ in $\Theta(n^2/\epsilon)$).
+
+## Traps
+
+- NP $\ne$ "not polynomial". $P \subseteq NP$.
+- NP-hard: reduce SAT **to** the new problem, not the reverse.
+- NP-complete needs in NP too. NP-hard alone does not (Halting).
+- Map yes to yes **and** no to no. InstanceMap need not be onto.
+- Valid poly in $|I|$, not just $|S|$.
+- NP-complete $\Rightarrow$ exponential is **not proved**.
+- NP $\cap$ co-NP $\subseteq$ P is **not known**.
+- IS of size $k$ $\iff$ clique of size $k$ in $\bar G$ (not in $G$).

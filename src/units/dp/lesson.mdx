@@ -1,0 +1,540 @@
+import { Callout, Solution } from '../../components/Blocks'
+import { LcsViz } from './viz/LcsViz'
+import { KnapsackViz } from './viz/KnapsackViz'
+import { NeatlyViz } from './viz/NeatlyViz'
+
+<Callout kind="idea" title="The one-sentence idea">
+
+Ask a little bird for one small piece of the end of the optimal solution, ask a friend for the best solution to what is left, try every bird answer and keep the best of the best, and fill in a table of subinstances from smallest to largest so nobody ever waits and nothing is solved twice.
+
+</Callout>
+
+This unit is worth twice the marks of any other on the final.
+Jeff gives you a new problem and asks for his steps, in his order.
+Learn the steps first, then the five worked examples, then the exam answer template.
+
+<Callout kind="steps" title="Jeff's new method (meta steps, unit 5)">
+
+1. **Game of life.** Given an instance, live through it.
+   What does Pooh Bear remember about his past so he can continue?
+   How do you index the states he might be in?
+   What actions can he take from where he is? (The bird tells him which.)
+   Describe the **nodes**, the source **s**, the sink **t**, the **edges**, and the **edge weights**.
+   Give special thought to the **edges into t**. Explain why.
+   Paths from s to t must match valid solutions one to one. Use as few edges as possible.
+2. **Turn everything around: the bird-friend algorithm.**
+   What is the set of subinstances solved, with the input and output of each?
+   What do I ask the bird? What answers $k \in [K]$ can she give?
+   For each $k$, what subinstance do I give my friend and what does he give me?
+   How do I form $\text{optSol}\langle i,k\rangle$ and its cost?
+3. **Base cases.** Which subinstances are base cases, and what are their solutions?
+4. **Code.** Complete the lines: loop over subinstances (give the order), loop over bird answers, `% optSol<i,k> =`, `optCost<i,k> =`.
+5. **Running time** = number of subinstances $\times$ number of bird answers.
+
+</Callout>
+
+## Optimization problems and brute force
+
+Every DP problem is an optimization problem.
+Before you write anything, be clear about three things:
+
+- **Instances**: the possible inputs.
+- **Solutions** for an instance: usually exponentially many.
+- **Cost** of a solution: easy to compute. The goal is a solution of minimum (or maximum) cost.
+
+Trying every solution is brute force, and it is exponential.
+Dynamic programming finds the best one without listing them all.
+
+## The little bird and the friend
+
+**Intuition.** You can't find the whole optimal solution at once.
+So you pretend a little bird knows it and will answer one little question about it.
+Once you know that piece, the rest of the solution is just a smaller instance of the same problem, and your friend solves that.
+
+**Formal.** I have instance $I$. The bird knows an optimal solution $\text{optS}$.
+
+- **Question for the bird**: a little question about the solution, usually about its end.
+  Good shapes: "Is the last object of the instance in the solution?" ($K = 2$), "What is the last object in the solution?", "What is the root of the tree?"
+- **Answers**: a list indexed by $k \in [K]$. $K$ must be small.
+- **Trust her.** What does answer $k$ tell you about the rest of the solution?
+- **Subinstance for the friend**: a smaller instance of the *same* problem whose optimal solution is the rest of yours. Don't micro manage him. He returns $\text{optSubSol}$ and its cost.
+- **Construct my solution**: $\text{optSol}\langle I,k\rangle$ = friend's solution plus the bird's piece. Its cost $\text{optCost}\langle I,k\rangle$ comes from the friend's cost and the bird's piece.
+- **Best of the best**: you don't really have a bird, so try every $k$ and keep the best.
+
+$\text{optSol}\langle I,k\rangle$ is not "an optimal solution". It is the best solution for $I$ **from amongst those consistent with the bird's $k$th answer**.
+The answers $k$ partition all solutions. The best in each part, then the best of those, is the overall best.
+
+**Tiny example (shortest path in a leveled graph).**
+"Which edge do I take last into $t$?" The bird says $\langle v_k, t\rangle$.
+The friend gives the shortest path from $s$ to $v_k$, say cost 7.
+If the edge costs 5, $\text{optCost}\langle t,k\rangle = 12$. Try every edge into $t$, keep the minimum.
+
+<Callout kind="trap" title="Bad bird questions">
+
+"What is the best solution?" is not a little question: she would do all the work, and $K$ is the number of solutions.
+"How many edges are in the path?" is not local: it does not leave a subinstance for the friend.
+The friend's instance must be the **same problem**, smaller, and meet the same precondition.
+
+</Callout>
+
+## From recursive backtracking to dynamic programming
+
+**Recursive backtracking** tries every bird answer, recurses on each, then backtracks.
+It is brute force. The tree of stack frames is exponential.
+
+But the same subinstance shows up in many branches.
+**Dynamic programming** solves each subinstance **once** and stores the answer in a table.
+Merge the repeated nodes of the recursion tree and you get a DAG: a leveled graph.
+
+How the friends talk is the only real difference:
+
+| | Recursive backtracking | Dynamic programming |
+|---|---|---|
+| Friend | recurse and wait | look it up in the table |
+| Order | top down, from your instance | bottom up, base cases first, your instance last |
+| Base cases | an `if` at the top | filled into the table first, no `if` |
+| Time | exponential | #subinstances $\times$ #bird answers |
+
+Dynamic programming does **not** prune like greedy. It still tries every bird answer. It saves time only by never solving the same subinstance twice.
+
+### The set of subinstances
+
+Imagine running the recursive algorithm on your instance.
+Collect every subinstance ever given to you, your friends, their friends.
+That set $S$ must:
+
+1. **Contain your instance.** (Invite the bride and groom.)
+2. **Be closed under the friend operation.** If a subinstance is in $S$, so are all its friends' subinstances. (Invite your aunt, invite her friends.)
+3. **Not have too many extras** that no friend ever asks.
+
+Index the subinstances with one or two integers, $\text{subI}[i]$ or $\text{subI}[i,j]$, and build a table indexed by them.
+
+### What the table stores
+
+The optimal solution $\text{optSol}[i]$ is too big to store and copy from friend to friend.
+So comment out every line about solutions.
+Store only $\text{optCost}[i]$ and $\text{birdAdvice}[i]$, the $k$ that won.
+
+At the end, run `AlgWithAdvice(I, birdAdvice)`: the recursive algorithm again, but now there really is a bird, so it follows one path and takes time linear in the size of the solution.
+Jeff does not require this code on the exam.
+
+### Order and base cases
+
+Fill the table **so nobody waits**: when you solve $\text{subI}[i]$, all your friends are already done. Usually smallest to largest.
+Two-dimensional tables can be filled row by row, column by column, or diagonally. Any order works if nobody waits.
+
+**Base cases** are the smallest subinstances in the table, the ones with no friends, the ones the generic code does not handle.
+In DP you do not write "if my instance is a base case". You **start** by storing every base case into the table.
+
+### Running time
+
+$$
+\text{Time} = (\#\text{subinstances}) \times (\#\text{bird answers})
+$$
+
+Each bird answer costs $O(1)$ because the friend's answer is a table lookup and we deleted the line that copies the solution.
+(If you copied solutions in the inner loop, multiply by the size of a solution.)
+In the graph view this is $\sum_u \deg_{in}(u) = O(\#\text{edges})$.
+
+## The game of life graph
+
+This is the first thing Jeff asks for. It turns any DP problem into a shortest (or longest) path in a leveled graph.
+
+**Intuition.** Live through the instance one object at a time.
+Pooh Bear has a small blackboard. At each moment he writes down only what he needs to continue.
+Each thing he might have written is a **state**. Each choice he makes moves him to a new state.
+Life is a path of states from birth $s$ to death $t$. The bird tells him which edge to take.
+
+**Forgetting is the whole trick.**
+You are the front line worker who knows everything about the past.
+Tell your boss Pooh only enough to decide what to do next. He does not need your past mistakes or exactly how you got here.
+Remembering $r$ bits gives $2^r$ states, so remember as little as possible.
+Problems with a natural order on the objects (words in a paragraph, characters in a string, days) are the ones DP works on.
+
+**Formal.** Describe:
+
+- **Nodes**: states $\text{state}[i]$ or $\text{state}[i,j]$, each a picture of what is true at a moment (like a loop invariant, not an action).
+- **s**: the start state. **t**: the end state.
+- **Edges**: one for each atomic action from a state. Label each with the action, the part of the input read, and the part of the solution produced.
+- **Weights**: the incremental cost of that action. A path's cost is the sum of its weights.
+- **Edges into t**: think hard here. Can the solution end in more than one way? (Knapsack: it does not have to be full.)
+- **1-1 mapping**: every s-t path is a valid solution and every valid solution is an s-t path, with the same cost.
+- **Few edges**: running time is the number of edges. Only atomic actions. Long edges that leap far into the future multiply the edge count.
+
+**Turning it around.** The states $\text{state}[i]$ and the subinstances $\text{subI}[i]$ are the **same** nodes.
+$\text{subI}[i]$ asks "what is the best path from $s$ to node $i$?"
+The bird tells you the **last** edge into node $i$, and the friend solves the node it comes from.
+That way the table fills forward, from $s$ to $t$. Asking about the end of the solution is purely for esthetics: the DP looks better going forward.
+
+<Callout kind="idea" title="Optimal substructure">
+
+DP only works if the weight of an edge does not depend on the past.
+Then the best path to $t$ through node $v$ uses a best path to $v$, and the past and future are independent problems.
+**Longest simple path** fails this: the best simple path $A \to D$ can go through $B$ while its prefix is not the best simple path $A \to B$.
+**Printing neatly with a $+ (\#\text{lines})^2$ term** breaks it too, until you add $j$ = number of lines so far to the state.
+That is the general fix: if an edge's cost depends on the past, remember that part of the past in the state.
+
+</Callout>
+
+## The exam answer template
+
+Memorize this. Fill each blank for the new problem.
+
+<Callout kind="steps" title="Exam answer template">
+
+1. **Specification** (one line each): instances, solutions, cost, min or max.
+2. **Game of life.** Pooh remembers: `___`. States $\text{state}[\dots]$ = "`___`". $s$ = `___`, $t$ = `___`. Edges out of a state: `___` with weight `___`. Edges into $t$: `___` because `___`.
+3. **Subinstances.** $\text{subI}[\dots]$ = "the best `___` for `___`". Input `___`, output `___`. Range of indices. Our instance is $\text{subI}[\dots]$.
+4. **Bird question**: "`___`?" **Answers** $k \in$ `___` ($K$ = `___`).
+5. **Friend** gets $\text{subI}[\dots]$ for answer $k$. Wrong bird answers get cost $\infty$ (min) or $-\infty$ (max): "politely tell her she is wrong".
+6. **Combine**: $\text{optSol}\langle\dots,k\rangle$ = friend's solution + bird's piece. $\text{optCost}\langle\dots,k\rangle$ = friend's cost + bird's cost.
+7. **Best of the best**: $k_{\text{min}}$ (or $k_{\text{max}}$) over all $k$. Store $\text{optCost}$ and $\text{birdAdvice}$.
+8. **Base cases** and their costs.
+9. **Order**: so nobody waits.
+10. **Running time**: #subinstances $\times$ #bird answers. If a number like $V$ appears, say it is exponential in the bits of $V$.
+
+</Callout>
+
+The code skeleton, in Jeff's shape. Lines starting with `%` are comments, and solution lines stay commented out.
+
+```text
+algorithm DynamicProgrammingAlg(I)
+<pre-cond>:  I is an instance of the problem.
+<post-cond>: optSol is an optimal solution for I and optCost is its cost.
+begin
+  % Table: subI[i,j] denotes <describe the subinstance>.
+  %   optSol[i,j] would store an optimal solution, but it is too big.
+  %   We store only the bird's advice birdAdvice[i,j] and the cost optCost[i,j].
+  table[range_i, range_j] optCost, birdAdvice
+
+  % Base cases: <describe them and their solutions>
+  loop over base cases
+     % optSol[base] = <its solution>
+     optCost[base] = <its cost>
+     birdAdvice[base] = none
+  end loop
+
+  % General cases: loop over subinstances in an order so nobody waits.
+  for i in range_i
+    for j in range_j
+      % Solve subI[i,j]. Try each possible bird answer.
+      for k in [K]
+        % Bird and friend: the bird says <k>. The friend solves subI[friend],
+        %   already stored in the table.
+        % optSol<<i,j>,k> = optSol[friend] + <bird's piece>
+        optCost<<i,j>,k> = optCost[friend] + <cost of bird's piece>
+                           (or infinity if the bird's answer is not valid)
+      end for
+      % Having the best optSol<<i,j>,k> for each k, keep the best of these best.
+      kmin = "a k that minimizes optCost<<i,j>,k>"
+      % optSol[i,j] = optSol<<i,j>,kmin>
+      optCost[i,j] = optCost<<i,j>,kmin>
+      birdAdvice[i,j] = kmin
+    end for
+  end for
+  optSol = AlgWithAdvice(I, birdAdvice)
+  return <optSol, optCost[our instance]>
+end algorithm
+```
+
+## Worked examples
+
+Each is written the way Jeff wants it on the test. Try each one yourself first, then open the solution.
+
+### 1. Shortest path in a leveled graph
+
+**Problem.** Instance: a weighted directed leveled graph $G$ with nodes $v_0 = s, v_1, \dots, v_n = t$, every edge going from a lower index to a higher one. Solution: an $s$-$t$ path. Cost: sum of edge weights. Goal: minimum.
+Unlike Dijkstra, this handles negative weights and can find the **max** path too, and the time is $O(\#\text{edges})$ with no heap. But it needs a leveled graph (no cycles).
+
+<Solution label="Full answer">
+
+**Game of life.** Pooh remembers only which node he is standing on. $\text{state}[i]$ = "I am at $v_i$." $s = \text{state}[0]$, $t = \text{state}[n]$. The edges and weights are $G$'s own edges. Edges into $t$ are $G$'s edges into $t$. Paths in $G$ are exactly the solutions.
+
+**Subinstances.** $\text{subI}[i]$ = "the cheapest path from $s$ to $v_i$", for $i \in [0..n]$. Our instance is $\text{subI}[n]$.
+
+**Bird.** "Which edge is last on the path to $v_i$?" She answers $\langle v_k, v_i\rangle$, one answer per edge into $v_i$, so $K = \deg_{in}(v_i)$.
+
+**Friend.** Gets $\text{subI}[k]$: the cheapest path from $s$ to $v_k$.
+
+**Combine.** $\text{optSol}\langle i,k\rangle = \text{optSol}[k] + \langle v_k,v_i\rangle$ and $\text{optCost}\langle i,k\rangle = \text{optCost}[k] + w(v_k,v_i)$.
+
+**Base case.** $\text{optCost}[0] = 0$ (the empty path). A node with no in-edges gets $\infty$.
+
+**Order.** $i = 1, 2, \dots, n$. Leveled means every edge into $v_i$ comes from a smaller index, so nobody waits.
+
+```text
+table[0..n] optCost, birdAdvice
+% optSol[0] = empty path
+optCost[0] = 0;  birdAdvice[0] = none
+for i = 1 to n
+   for each edge <v_k, v_i> in G
+      % optSol<i,k> = optSol[k] + <v_k, v_i>
+      optCost<i,k> = optCost[k] + w(v_k, v_i)
+   end for
+   kmin = "a k that minimizes optCost<i,k>"
+   optCost[i] = optCost<i,kmin>;  birdAdvice[i] = kmin
+end for
+return <LeveledGraphWithAdvice(G, birdAdvice), optCost[n]>
+```
+
+**Running time.** $\sum_i \deg_{in}(v_i) = O(\#\text{edges})$.
+
+</Solution>
+
+### 2. Longest common subsequence
+
+**Problem.** Instance: strings $X = x_1 \dots x_n$ and $Y = y_1 \dots y_m$. Solution: a common subsequence $Z$. Cost: $|Z|$. Goal: maximum.
+Jeff's example: $X$ = `asbetchda`, $Y$ = `rtwabgjcktfd`, $Z$ = `abcd`.
+
+<Solution label="Full answer">
+
+**Game of life.** Pooh moves a cursor through $X$ and another through $Y$. He remembers only where the cursors are, not the LCS he built.
+$\text{state}[i,j]$ = "the first cursor is past $x_1..x_i$, the second past $y_1..y_j$". $s = \text{state}[0,0]$, $t = \text{state}[n,m]$.
+Edges out of $\text{state}[i,j]$:
+if $x_{i+1} = y_{j+1}$, one edge $\searrow$ to $\text{state}[i+1,j+1]$ with weight 1 (add the char to the LCS);
+otherwise two edges with weight 0: $\downarrow$ to $\text{state}[i+1,j]$ (skip $x_{i+1}$) and $\to$ to $\text{state}[i,j+1]$ (skip $y_{j+1}$).
+On the last row or column only the one move that stays in the table exists. Edges into $t$ come from $\text{state}[n-1,m]$, $\text{state}[n,m-1]$, or diagonally from $\text{state}[n-1,m-1]$ if $x_n = y_m$.
+Max-weight path = longest common subsequence.
+
+**Subinstances.** $\text{subI}[i,j]$ = "LCS of $x_1..x_i$ and $y_1..y_j$", $i \in [0..n]$, $j \in [0..m]$. Ours is $\text{subI}[n,m]$.
+
+**Bird.** "Consider the last chars $x_i$ and $y_j$. Which do I reject?"
+If $x_i = y_j$ she answers **take both** ($K = 1$): it is always safe, because any LCS can be changed to end by matching them.
+If $x_i \neq y_j$ at least one is not in the LCS, so she answers **reject $x_i$** or **reject $y_j$** ($K = 2$).
+
+**Friend.** Take both: $\text{subI}[i-1,j-1]$. Reject $x_i$: $\text{subI}[i-1,j]$. Reject $y_j$: $\text{subI}[i,j-1]$.
+
+**Combine.** Take both: $\text{optSol}\langle\langle i,j\rangle,k\rangle = \text{optSol}[i-1,j-1] + x_i$, cost $\text{optCost}[i-1,j-1] + 1$. Reject: same solution and cost as the friend.
+
+**Base cases.** $\text{optCost}[i,0] = \text{optCost}[0,j] = 0$: one string is empty.
+
+**Order.** Row by row: $i = 1..n$, and inside, $j = 1..m$. Friends are up, left, or up-left, so nobody waits.
+
+```text
+table[0..n, 0..m] optCost, birdAdvice
+for i = 0..n: optCost[i,0] = 0      for j = 0..m: optCost[0,j] = 0
+for i = 1 to n
+   for j = 1 to m
+      if x_i = y_j then
+         % optSol<<i,j>,match> = optSol[i-1,j-1] + x_i
+         optCost<<i,j>,match> = optCost[i-1,j-1] + 1
+      else
+         % optSol<<i,j>,skipX> = optSol[i-1,j]
+         optCost<<i,j>,skipX> = optCost[i-1,j]
+         % optSol<<i,j>,skipY> = optSol[i,j-1]
+         optCost<<i,j>,skipY> = optCost[i,j-1]
+      end if
+      kmax = "a k that maximizes optCost<<i,j>,k>"
+      optCost[i,j] = optCost<<i,j>,kmax>;  birdAdvice[i,j] = kmax
+   end for
+end for
+return <LCSWithAdvice(X, Y, birdAdvice), optCost[n,m]>
+```
+
+**Running time.** $(n+1)(m+1)$ subinstances $\times$ at most 2 bird answers $= O(nm)$.
+
+</Solution>
+
+Step through it. Change the strings to test yourself: before you press Next, guess which bird answer wins.
+
+<LcsViz />
+
+### 3. Integer knapsack
+
+**Problem.** Instance $\langle V, \langle v_1,p_1\rangle, \dots, \langle v_n,p_n\rangle\rangle$: knapsack volume $V$ and $n$ objects with integer volume $v_i$ and price $p_i$. Solution: a subset $S$ with $\sum_{i \in S} v_i \le V$. Cost: $\sum_{i \in S} p_i$. Goal: maximum.
+Greedy fails here: with $V = 8$ and objects $(7,5), (4,4), (4,4)$, "most valuable first" gets 5 but the optimum is 8.
+
+<Solution label="Full answer">
+
+**Game of life.** Walk down an aisle of objects. Pooh remembers how many objects he has passed and how much volume is filled, not which ones he took.
+$\text{state}[i,V']$ = "passed objects $1..i$, volume $V'$ filled so far". $s = \text{state}[0,0]$.
+Edges out of $\text{state}[i,V']$: **no** to $\text{state}[i+1,V']$ with weight 0; **yes** to $\text{state}[i+1,V'+v_{i+1}]$ with weight $p_{i+1}$, only if $V' + v_{i+1} \le V$.
+**Edges into t**: $t = \text{state}[n,V]$, but the knapsack does not have to be full. So add a weight-0 edge from every $\text{state}[n,V']$ with $V' < V$ to $t$. That is the special thought Jeff wants.
+Max-weight $s$-$t$ path = best packing.
+
+**Subinstances.** $\text{subI}[V',i]$ = "optimally fill a knapsack of volume $V'$ with the first $i$ objects", $V' \in [0..V]$, $i \in [0..n]$. Ours is $\text{subI}[V,n]$.
+
+**Bird.** "Do I take object $i$?" $k \in \lbrace \text{no}, \text{yes} \rbrace$, $K = 2$.
+
+**Friend.** No: $\text{subI}[V',i-1]$. Yes: $\text{subI}[V'-v_i,i-1]$.
+
+**Combine.** No: same solution and cost as the friend. Yes: friend's solution plus object $i$, cost $\text{optCost}[V'-v_i,i-1] + p_i$.
+If $v_i > V'$ and she says yes, she is wrong: cost $-\infty$.
+
+**Base cases.** $i = 0$ objects: empty knapsack, $\text{optCost}[V',0] = 0$ for every $V'$. (Because $\text{subI}[V',i]$ means "volume **at most** $V'$", these base cases also take care of the empty space that needed the extra edges into $t$.)
+
+**Order.** $i = 1..n$, and inside, $V' = 0..V$.
+
+```text
+table[0..V, 0..n] optCost, birdAdvice
+loop V' = 0..V
+   % optSol[V',0] = empty
+   optCost[V',0] = 0;  birdAdvice[V',0] = none
+end loop
+for i = 1 to n
+   for V' = 0 to V
+      % cases k = 1, 2 where 1 = exclude, 2 = include
+      % optSol<<V',i>,1> = optSol[V',i-1]
+      optCost<<V',i>,1> = optCost[V',i-1]
+      if V' - v_i >= 0 then
+         % optSol<<V',i>,2> = optSol[V'-v_i, i-1] + i
+         optCost<<V',i>,2> = optCost[V'-v_i, i-1] + p_i
+      else
+         optCost<<V',i>,2> = -infinity      % bird was wrong
+      end if
+      kmax = "a k that maximizes optCost<<V',i>,k>"
+      optCost[V',i] = optCost<<V',i>,kmax>;  birdAdvice[V',i] = kmax
+   end for
+end for
+return <KnapsackWithAdvice(I, birdAdvice), optCost[V,n]>
+```
+
+**Running time.** $(V+1)(n+1)$ subinstances $\times$ 2 answers $= \Theta(nV)$.
+Careful: the input writes $V$ in only $|V| = \log V$ bits. So $\Theta(nV) = \Theta(n \cdot 2^{|V|})$, exponential in the input size.
+It is fast only when $V$ is small. Knapsack is NP-complete.
+
+</Solution>
+
+Edit the objects and capacity. Watch the "yes" answer read the friend $v_i$ columns to the left.
+
+<KnapsackViz />
+
+### 4. Printing neatly
+
+**Problem.** Instance: $n$ words with lengths $l_1, \dots, l_n$ and a line width $M$. Solution: how many words go on each line, in order. A line with words $a..b$ has length $\sum_{w=a}^{b} l_w + (b-a)$ and must fit in $M$. Cost: $\sum_{\text{lines}} (\text{blanks at the end})^3$. Goal: minimum.
+Cubing punishes one very loose line more than several slightly loose ones.
+Jeff's example: "Be sure to be honest and kind", $M = 11$, printed as `Be sure to` / `be honest` / `and kind` costs $1^3 + 2^3 + 3^3 = 36$.
+
+<Solution label="Full answer">
+
+**Game of life.** Pooh needs the next word $i$. He does not need how earlier words were printed, how many lines were used, or the cost so far.
+He would need the spaces left on the current line, unless we pause only at the moment a new line starts. So:
+$\text{state}[i]$ = "the first $i$ words are printed and I am about to start a new line". $s = \text{state}[0]$, $t = \text{state}[n]$.
+Edges: from $\text{state}[i]$ to $\text{state}[i+k]$ for each $k$ such that words $i+1..i+k$ fit on one line. Weight = $(\text{blanks})^3$ for that line.
+**Edges into t** print the last line. In Jeff's version the last line is also charged. If the last line were free, those edges would have weight 0.
+
+**Subinstances.** $\text{subI}[i]$ = "best way to print the first $i$ words", $i \in [0..n]$. Ours is $\text{subI}[n]$.
+
+**Bird.** "How many words $k$ go on the last line?" $k \in [1..\text{words that fit}]$.
+
+**Friend.** $\text{subI}[i-k]$: print the first $i-k$ words.
+
+**Combine.** $\text{optSol}\langle i,k\rangle$ = friend's lines, then one line with words $i-k+1..i$.
+$\text{optCost}\langle i,k\rangle = \text{optCost}[i-k] + \left(M - \sum_{w=i-k+1}^{i} l_w - (k-1)\right)^3$, or $\infty$ if it does not fit.
+
+**Base case.** $\text{optCost}[0] = 0$: zero words, nothing printed. (Jeff first tried one word as the base case, but then the bird can say $k = i$ and the friend gets zero words. So the base case is zero words.)
+
+**Order.** $i = 1..n$.
+
+```text
+table[0..n] optCost, birdAdvice
+% optSol[0] = no lines
+optCost[0] = 0;  birdAdvice[0] = none
+for i = 1 to n
+   for k = 1 to i
+      blanks = M - (l_{i-k+1} + ... + l_i) - (k-1)
+      if blanks < 0 then optCost<i,k> = infinity      % does not fit
+      else
+         % optSol<i,k> = optSol[i-k] + one line of words i-k+1..i
+         optCost<i,k> = optCost[i-k] + blanks^3
+   end for
+   kmin = "a k that minimizes optCost<i,k>"
+   optCost[i] = optCost<i,kmin>;  birdAdvice[i] = kmin
+end for
+return <PrintingNeatlyWithAdvice(I, birdAdvice), optCost[n]>
+```
+
+**Running time.** $n$ subinstances $\times$ (words per line) bird answers $= O(n \cdot M)$, at most $O(n^2)$.
+
+**Twist: cost $+ (\#\text{lines})^2$.** Now an edge's cost depends on how many lines came before (going from $j$ to $j+1$ lines adds $(j+1)^2 - j^2$). The fix is to remember it: $\text{state}[i,j]$ = "first $i$ words printed on $j$ lines". Time becomes $O(\#\text{words} \cdot \#\text{lines} \cdot \#\text{words per line})$.
+
+</Solution>
+
+Each node is a state. The arcs are the $k$ edges into the active node, labeled with their weight. This is $\text{optCost}[i] = \min_k$ over those edges.
+
+<NeatlyViz />
+
+### 5. Weighted event scheduling
+
+**Problem.** Instance: $n$ events $\langle s_i, f_i, w_i\rangle$ (start, finish, weight). Solution: a set of events that do not overlap. Cost: total weight. Goal: maximum.
+Greedy by earliest finish works when all weights are 1, but fails with weights (one event of weight 100 can overlap two of weight 1).
+
+<Solution label="Full answer">
+
+DP needs a natural order on the objects. **Sort by finishing time** $f_1 \le f_2 \le \dots \le f_n$.
+Let $p(i)$ = the largest $j < i$ with $f_j \le s_i$ (0 if none). Events $p(i)+1..i-1$ finish after $s_i$ and by $f_i$, so they all overlap event $i$.
+
+**Game of life.** Pooh walks past the events in this order and remembers only how many he has passed.
+$\text{state}[i]$ = "decided about events $1..i$". $s = \text{state}[0]$, $t = \text{state}[n]$.
+Edges into $\text{state}[i]$: **skip** event $i$ from $\text{state}[i-1]$ with weight 0; **take** event $i$ from $\text{state}[p(i)]$ with weight $w_i$ (taking it forces skipping everything in between). That is $2n$ edges, not the $n^2$ you get by asking "which event is next?".
+
+**Subinstances.** $\text{subI}[i]$ = "best schedule using only events $1..i$". Ours is $\text{subI}[n]$.
+
+**Bird.** "Do I take event $i$, the last by finishing time?" $k \in \lbrace \text{no}, \text{yes} \rbrace$.
+
+**Friend.** No: $\text{subI}[i-1]$. Yes: $\text{subI}[p(i)]$, everything except event $i$ and the events that overlap it. Sorting by finish time is what makes this a prefix. If sorted by start time, the friend's instance after "yes" is not a nice prefix, and you get exponentially many different subinstances.
+
+**Combine.** No: $\text{optCost}[i-1]$. Yes: $\text{optCost}[p(i)] + w_i$, solution = friend's plus event $i$.
+
+**Base case.** $\text{optCost}[0] = 0$.
+
+**Order.** $i = 1..n$.
+
+```text
+sort events by finishing time; compute p(i) for each i
+table[0..n] optCost, birdAdvice
+optCost[0] = 0;  birdAdvice[0] = none
+for i = 1 to n
+   % optSol<i,no>  = optSol[i-1]
+   optCost<i,no>  = optCost[i-1]
+   % optSol<i,yes> = optSol[p(i)] + event i
+   optCost<i,yes> = optCost[p(i)] + w_i
+   kmax = "a k that maximizes optCost<i,k>"
+   optCost[i] = optCost<i,kmax>;  birdAdvice[i] = kmax
+end for
+return <SchedulingWithAdvice(I, birdAdvice), optCost[n]>
+```
+
+**Running time.** $n$ subinstances $\times$ 2 answers $= O(n)$, plus $O(n \log n)$ to sort and find each $p(i)$ by binary search.
+
+</Solution>
+
+## Bird questions for the common solution shapes
+
+| Solution looks like | Ask the bird | $K$ | Friends |
+|---|---|---|---|
+| a subset of a sequence of objects | "Is the last object in?" | 2 | 1 |
+| a sequence of objects | "What is the last object?" | # possible last objects | 1 |
+| a path in a graph | "What is the last edge?" | in-degree | 1 |
+| a partition into consecutive parts | "How big is the last part?" | max part size | 1 |
+| a binary tree (parsing, matrix multiplication) | "What is at the root?" | # possible roots | 2 |
+| a path with at most $l$ edges (all pairs shortest paths) | "What node is in the middle?" | $n$ | 2 |
+
+The last two do not reduce to a single leveled graph path, because each bird answer needs **two** friends.
+All pairs: $\text{Dist}[u,v,l] = \min_k \left(\text{Dist}[u,k,l/2] + \text{Dist}[k,v,l/2]\right)$ for $l = 2, 4, 8, \dots$, time $O(n^3 \log n)$.
+A negative cycle shows up as $\text{Dist}[u,v,2n] < \text{Dist}[u,v,n]$.
+
+<Callout kind="exam">
+
+- Expect a **new problem** and these parts: game of life (nodes, $s$, $t$, edges, weights, edges into $t$, why), the bird-friend algorithm (subinstances with input/output, bird question, answers, friend's subinstance, how to form $\text{optSol}\langle i,k\rangle$), base cases, the four key code lines, running time.
+- The four code lines Jeff asks you to complete: the loop over subinstances **with its order**, the loop over bird answers, `% optSol<i,k> = ...`, and `optCost<i,k> = ...`.
+- Expect long "which one is wrong" multiple choice like the Narrow Art Gallery set. Do every option in the practice.
+- Running time: say the number of subinstances, the number of bird answers, then the product. Jeff wants all three stated.
+- Use his names: `optCost`, `birdAdvice`, `kmin`/`kmax`, `optSol<i,k>` in comments, "best of the best", "nobody waits".
+- Do not answer "in your own way". The meta steps say you must follow his steps even if you know the material.
+
+</Callout>
+
+<Callout kind="trap">
+
+- **Base case as an `if`.** In DP you never recurse, so you fill all base cases into the table first.
+- **Recursing to the friend.** In DP the friend's answer is a table lookup, `optCost[friend]`, not a call.
+- **Storing whole solutions.** Comment them out. Store `optCost` and `birdAdvice` only.
+- **Forgetting invalid bird answers.** If her answer is impossible (object does not fit, line too long, closing two rooms that block the gallery), set its cost to $\infty$ for min or $-\infty$ for max.
+- **Thinking DP prunes like greedy.** It tries every bird answer. It saves time only by solving each subinstance once.
+- **Friend gets a different problem.** If the friend needs extra information (a door, a stock to hold), change the precondition and add that parameter to the subinstance. This grows the table.
+- **Knapsack is polynomial.** No. $\Theta(nV)$ is exponential in the number of bits of $V$.
+- **Too many edges.** Ask about the last step, not "which event comes next" over all pairs. Use atomic actions.
+- **Running time = number of subinstances.** It is subinstances **times** bird answers.
+
+</Callout>

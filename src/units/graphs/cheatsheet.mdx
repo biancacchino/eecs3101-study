@@ -1,0 +1,62 @@
+## Jeff's loop invariant steps (search and flow)
+
+- [ ] Define problem (pre, post)
+- [ ] Define loop invariants
+- [ ] Define measure of progress (# handled nodes / rate of flow)
+- [ ] Define step (handle a node / augment along a path)
+- [ ] Define exit (no found-not-handled node / no augmenting path)
+- [ ] Maintain LI, make progress, initial conditions, ending
+
+## Search
+
+| | Data structure | Extra LI | $d(v)$ correct when | Time |
+|---|---|---|---|---|
+| Generic | any | found: path via $\pi$; handled: all nbrs found | | $O(n+m)$ |
+| BFS | queue | found in order of distance | **found** | $O(n+m)$ |
+| DFS | stack $\langle v, \#\text{edges}\rangle$ | stack is a path from $s$ | (no shortest paths) | $O(n+m)$ |
+| Dijkstra | priority queue | handled: shortest path; unhandled: shortest *handled* path | **handled** | $O(m \log n)$ |
+
+- Search finds exactly the nodes **reachable** from $s$.
+- Undirected: each edge seen twice. Directed: once.
+- BFS queue holds at most 2 consecutive layers.
+- DFS edge to node **on stack** = back edge = cycle. Edge to **handled** node = no cycle.
+- Cycle reachable ⇒ DFS finds *some* cycle, maybe not yours.
+- Recursive DFS post: finds nodes reachable from $s'$ **without passing found nodes**.
+- Topo sort = **reverse post-order** (reverse of pop order). Exists iff DAG. Not unique. Naive sink method $O(n^2)$.
+- Dijkstra needs **positive** weights. Negative edge ⇒ can be wrong, even with no negative cycle.
+- Dijkstra: $d(v) = \min(d(v), d(u) + w)$, only decreases. Unit weights ⇒ same as BFS.
+
+## Network flow
+
+| Thing | Formula |
+|---|---|
+| valid flow | $0 \le F \le c$, in = out at $v \ne s,t$, one direction only |
+| $\text{rate}(F)$ | out of $s$ minus back into $s$ |
+| $\text{cap}(U,V)$ | $\sum c\langle u,v\rangle$ for $u \in U, v \in V$ (**$U \to V$ only**) |
+| $\text{rate}(F,C)$ | flow $U \to V$ **minus** flow $V \to U$ $= \text{rate}(F)$ |
+| key lemma | $\forall F, C$: $\text{rate}(F) \le \text{cap}(C)$ |
+| augmentation arc $u \to v$ | $c\langle u,v\rangle - F\langle u,v\rangle + F\langle v,u\rangle$ |
+| step | path in $G_F$, bottleneck $w$, $+w$ forward, $-w$ backward |
+| stop | no path; $U$ = reachable from $s$ in $G_F$; $\text{rate} = \text{cap}$ |
+
+- Without backward edges: stuck at local max.
+- Integer capacities ⇒ terminates, integer max flow.
+- Bad paths: $2c$ iterations on the diamond, $2^{\Theta(\text{size})}$.
+- Biggest bottleneck: poly in $n$ and bits. Fewest edges: poly in $n$.
+- Max flow = min cut. Equal flow and cut witness each other (primal-dual).
+- Min cut: run max flow, take reachable set.
+- $\text{rate}(F) < \text{cap}(C)$ proves nothing.
+
+## Matching and LP
+
+- Matching: $s \to L$ cap 1, $L \to R$ cap 1 or $\infty$, $R \to t$ cap 1. Max flow = max matching.
+- Hall: matching covers $L$ iff $\forall A \subseteq L$, $|A| \le |N(A)|$.
+- LP: real vars, linear constraints and objective. **Poly time.** Integer vars: **NP-complete**.
+- Flow LP: vars $F\langle u,v\rangle$; max rate; $0 \le F \le c$; in = out (equality). Dual = min cut.
+
+## Traps
+
+- "found" vs "handled" for when $d$ is final.
+- Cut capacity ignores $V \to U$ edges; net flow subtracts them.
+- DFS is not shortest paths. Pre-order is not a topological sort.
+- FF iterations depend on capacities, not just $m$.

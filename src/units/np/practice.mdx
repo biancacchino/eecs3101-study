@@ -1,0 +1,516 @@
+import { Problem, Hint, Solution } from '../../components/Blocks'
+
+Every question from the Unit 6 practice test, with Jeff's answers. On the final this unit is true/false, so read these for the ideas, then drill the quiz.
+
+<Problem n={1} title="Computational problem" source="Practice Q1">
+
+What is a computational problem $P$? Give two examples.
+
+<Hint>Think inputs, preconditions, postconditions.</Hint>
+
+<Solution>
+
+A computational problem $P$ is a function $P(I)$ from each finite input $I$ that meets the precondition to the required output that meets the postcondition. (Sometimes more than one output is acceptable.)
+
+Examples: given a set of numbers, output them in sorted order. Harder: given a video from outside a car, decide whether the self-driving car should turn to avoid a child in the road.
+
+</Solution>
+</Problem>
+
+<Problem n={2} title="Algorithm" source="Practice Q2">
+
+What is an algorithm $A$? When does it solve problem $P$?
+
+<Hint>What happens on every input that meets the precondition?</Hint>
+
+<Solution>
+
+An algorithm is a finite sequence of instructions (a Turing Machine, or more likely C or Java) that can be followed mechanically. On input $I$ it either halts with an answer $A(I)$ or runs forever, $A(I) = \infty$.
+
+$A$ solves $P$ if for **every** input $I$ meeting the precondition, $A$ halts with the correct answer: $A(I) = P(I)$.
+
+</Solution>
+</Problem>
+
+<Problem n={3} title="Time complexity of an algorithm" source="Practice Q3">
+
+What is the time complexity of an algorithm $A$?
+
+<Hint>Worst case, and be careful what "size" means for an integer input.</Hint>
+
+<Solution>
+
+Informally, a function from how much work the adversary needs to present the input to how much work $A$ needs on it.
+
+$\text{Time}(A, I)$ is the time until $A$ halts on $I$ (seconds, cycles, lines of code: all the same within a constant factor). The size $n = |I|$ is the number of bits to describe $I$ (or ASCII characters, or paper area: same within a constant factor). If the input is an integer, do **not** use its value as its size, because the value is exponentially larger.
+
+$$
+\text{Time}_A(n) = \max_{|I| = n} \text{Time}(A, I)
+$$
+
+</Solution>
+</Problem>
+
+<Problem n={4} title="Time complexity of a problem" source="Practice Q4">
+
+What is the time complexity of a computational problem $P$? What are upper and lower bounds on it?
+
+<Hint>Which algorithm do you measure? Which bound is easy to prove?</Hint>
+
+<Solution>
+
+$\text{Time}_P(n)$ is $\text{Time}_A(n)$ for the **fastest** algorithm $A$ that solves $P$.
+
+- Upper bound $\text{Time}_P(n) \le \text{Time}_{upper}(n)$: give one algorithm and prove it solves $P$ in that time.
+- Lower bound $\text{Time}_{lower}(n) \le \text{Time}_P(n)$: much harder. You must prove that **every** algorithm $A$ has an input on which it is too slow or wrong.
+
+</Solution>
+</Problem>
+
+<Problem n={5} title="Constant, linear, polynomial, exponential" source="Practice Q5">
+
+What are constant, linear, polynomial, and exponential time? Why does it matter practically? What are these times when $c = 2$ seconds and $n = 150$?
+
+<Hint>Write each as a $\Theta$ bound between two constants.</Hint>
+
+<Solution>
+
+- Constant $\Theta(1)$: between $c_1$ and $c_2$ for large $n$.
+- Linear $\Theta(n)$: between $c_1 n$ and $c_2 n$.
+- Polynomial $n^{\Theta(1)}$: between $n^{c_1}$ and $n^{c_2}$.
+- Exponential $2^{\Theta(n)}$: between $2^{c_1 n}$ and $2^{c_2 n}$.
+
+With $c_2 = 2$ seconds and $n = 150$, Jeff's numbers are about 2 seconds (constant), 5 minutes (linear), 6 hours (polynomial), and $10^{82}$ years (exponential). The exact numbers don't matter. The jump does. For DNA-sized inputs you need linear. Otherwise, "practical" means polynomial.
+
+</Solution>
+</Problem>
+
+<Problem n={6} title="Optimization problem" source="Practice Q6">
+
+What is an optimization problem?
+
+<Hint>Instances, solutions, valid, cost, goal.</Hint>
+
+<Solution>
+
+Each instance $I$ has a huge (likely exponential) set of possible solutions $S$. Each solution has clear criteria for being valid and a cost $cost(I, S)$. Given $I$, the goal is a valid solution of optimal (maximum or minimum) value.
+
+</Solution>
+</Problem>
+
+<Problem n={7} title="Poly-time optimization problems from the course" source="Practice Q7">
+
+Give examples of optimization problems from class that have polynomial time algorithms, one for each key type of algorithm. Give a real-world use.
+
+<Hint>One each for: shortest paths, flows, linear programming, greedy, dynamic programming.</Hint>
+
+<Solution>
+
+- **Shortest path** from $s$ to $t$ in a weighted graph: Dijkstra, $\Theta(E \log E)$. Google Maps.
+- **Max flow / min cut**: primal-dual hill climbing (Ford-Fulkerson, Edmonds-Karp). Shipping one product from a factory to a store along highways.
+- **Linear programming**: optimize a linear function subject to linear inequalities. Simplex is exponential in theory but poly in practice. The ellipsoid method is poly in theory but poor in practice. Cheapest hotdog recipe.
+- **Greedy**: min number of coins (light pocket), minimum spanning tree (cheapest wiring between homes), scheduling rooms (booking an event room).
+- **Dynamic programming**: shortest edit distance (how related two animals' DNA is), weighted room scheduling (customers pay different amounts).
+
+</Solution>
+</Problem>
+
+<Problem n={8} title="Optimization to decision, witness" source="Practice Q8">
+
+How do you make an optimization problem into a decision problem? Give an example. What is a witness?
+
+<Hint>Add a threshold.</Hint>
+
+<Solution>
+
+Each instance gets a yes/no answer: it is a yes instance iff it has a valid solution that is good enough. Example: "Does network $G$ have a valid flow of value at least 17?"
+
+That solution is called a **witness** (or a proof), because it witnesses/proves that the instance is a yes instance.
+
+</Solution>
+</Problem>
+
+<Problem n={9} title="Definition of NP" source="Practice Q9">
+
+What does it mean for a decision problem $P$ to be in NP? (Defined by Jeff's dad, Jack Edmonds.) Do it without non-deterministic Turing machines.
+
+<Hint>A checker for proposed solutions. Poly in the size of what?</Hint>
+
+<Solution>
+
+There is a poly-time algorithm $\text{Valid}(I, S)$ that, given an instance $I$ and a solution $S$, tests whether $S$ is a valid solution for $I$. The key point: Valid runs in time polynomial in the size of the **instance** $I$.
+
+$$
+P \in NP \iff \exists \text{Valid}, c \text{ such that } \forall I,\; \big[I \in P \iff \exists S\; \text{Valid}(I, S) = \text{yes}\big] \text{ and } \forall I, S,\; \text{Time}(\text{Valid}(I,S)) \le |I|^c
+$$
+
+</Solution>
+</Problem>
+
+<Problem n={10} title="The fairy godmother and the boss" source="Practice Q10">
+
+Your boss gives you an instance $I$ of an NP problem that happens to be a yes instance. Your fairy godmother is very powerful. How do you convince your boss the answer is Yes without him knowing about her? How would you convince him the answer is No?
+
+<Hint>What can the boss check in poly time?</Hint>
+
+<Solution>
+
+A yes instance has a solution that is easy to check. She gives you a valid solution $S$. You give it to your boss, who checks it with $\text{Valid}(I, S)$. He can do this because Valid runs in time polynomial in the size of his instance $I$.
+
+For a no instance, there is no such solution/witness to help you (unless the problem is also in co-NP).
+
+</Solution>
+</Problem>
+
+<Problem n={11} title="How big can a witness be?" source="Practice Q11">
+
+For an NP problem, is there a limit on the size of a solution for $I$, and on the number of possible solutions? Why?
+
+<Hint>Valid has to at least read $S$.</Hint>
+
+<Solution>
+
+Yes. Valid must run in time polynomial in $|I|$. For Valid even to look at $S$, $S$ must be polynomial size too: there is a $c$ such that $|S| \le |I|^c$ bits for every $I$. So there are at most $2^{|I|^c}$ possible solutions.
+
+</Solution>
+</Problem>
+
+<Problem n={12} title="Brute force" source="Practice Q12">
+
+What is the brute force algorithm for an NP problem $P$, and how long does it take?
+
+<Hint>Use the bound from Q11.</Hint>
+
+<Solution>
+
+Check every possible solution $S$ with Valid. This takes at most about $2^{|I|^c}$ time, because that is the number of possible solutions.
+
+</Solution>
+</Problem>
+
+<Problem n={13} title="P = NP?" source="Practice Q13">
+
+What is the famous question P = NP?
+
+<Hint>Every problem in NP...</Hint>
+
+<Solution>
+
+Can every problem in NP be solved in polynomial time? The general belief is no: many of them take exponential time.
+
+</Solution>
+</Problem>
+
+<Problem n={14} title="NP-hard and NP-complete" source="Practice Q14">
+
+What does it mean for a decision problem to be NP-hard or NP-complete? What does this say about its time complexity?
+
+<Hint>Reductions from every problem in NP. What did Cook give us?</Hint>
+
+<Solution>
+
+$P$ is **NP-hard** iff it is as hard as every problem in NP: $\forall P' \in NP,\; P' \le P$. Cook did this for SAT, so $P$ is NP-hard iff $SAT \le P$.
+
+Being NP-hard means: if $P$ had a poly-time algorithm, every problem in NP would, and P = NP. If, as believed, P $\ne$ NP, then NP-hard problems have no poly-time algorithm.
+
+$P$ is **NP-complete** iff it is NP-hard **and** in NP.
+
+</Solution>
+</Problem>
+
+<Problem n={15} title="Why it matters in the real world" source="Practice Q15">
+
+How is this useful to you in the real world?
+
+<Hint>Your boss gives you a brand new problem.</Hint>
+
+<Solution>
+
+If your boss gives you a new problem and you prove it NP-complete, you know not to expect a poly-time algorithm that works on every instance. You are better off finding a heuristic that gives an OK answer on most instances.
+
+</Solution>
+</Problem>
+
+<Problem n={16} title="Cook's theorem and other examples" source="Practice Q16">
+
+Which problem did Cook (U of Toronto) prove NP-complete? Give other examples.
+
+<Hint>The first one involved gates.</Hint>
+
+<Solution>
+
+Cook was the first to prove a problem NP-complete: **Circuit Satisfiability** (given a circuit, is there a satisfying assignment?).
+
+Many problems industry wants to solve are NP-complete too. Classics: does a graph have a large clique; colour the nodes so every edge is bichromatic; schedule courses to minimize conflicts.
+
+</Solution>
+</Problem>
+
+<Problem n={17} title="What is done in practice" source="Practice Q17">
+
+In practice, what is done to know whether the answer for an instance is yes or no?
+
+<Hint>Two approaches: guaranteed-close, and usually-fast.</Hint>
+
+<Solution>
+
+- **Approximation:** some problems have poly-time algorithms guaranteed to be close to optimal. For knapsack, dynamic programming finds a solution within a factor $1 + \epsilon$ of optimal in time $\Theta(n^2 / \epsilon)$.
+- **Heuristics:** methods that often give good enough answers fast on large instances. Davis-Putnam recursive backtracking often solves SAT quickly.
+
+</Solution>
+</Problem>
+
+<Problem n={18} title="Venn diagram" source="Practice Q18">
+
+Sketch the Venn diagram of P, NP, NP-complete, co-NP, and Exp.
+
+<Hint>Where is P relative to NP and co-NP? Where are both of them relative to Exp?</Hint>
+
+<Solution>
+
+- $P \subseteq NP \cap \text{co-}NP$.
+- $NP \cup \text{co-}NP \subseteq Exp$.
+- NP-complete is at the top of the NP circle, above P.
+
+</Solution>
+</Problem>
+
+<Problem n={19} title="Recognizable vs NP" source="Practice Q19">
+
+In 2001 you learned a problem is computable/decidable if a TM stops on every instance with the correct answer. What is the definition of acceptable/recognizable? How is it like NP, how is it different? How big can the solution be? How does the Halting Problem fit?
+
+<Hint>Drop the poly-time requirement on Valid.</Hint>
+
+<Solution>
+
+Recognizable: a TM stops with the correct answer on every **yes** instance, and on a no instance either runs forever or says no.
+
+This is the NP definition **except** Valid does not have to run in poly time: there is a computable $\text{Valid}(I, S)$ that tests whether $S$ is a valid solution for $I$. The recognizer just searches for such an $S$ and finds one iff one exists. There is **no bound** on the size of $S$.
+
+Halting: $\langle M, I \rangle$ is a yes instance iff $M$ halts on $I$. A solution is the description of a halting computation of $M$ on $I$.
+
+</Solution>
+</Problem>
+
+<Problem n={20} title="At least as hard: oracles" source="Practice Q20">
+
+How do you prove one problem is at least as hard as another, $P_1 \le P_2$? What is an oracle? (Used in the definition of NP-hard.)
+
+<Hint>Proving something is hard is hard. Prove something is easy instead.</Hint>
+
+<Solution>
+
+Proving $P_2$ is hard is hard. It is easier to prove $P_1$ is "easier" than $P_2$: write an algorithm for $P_1$ that uses an algorithm for $P_2$ as a subroutine.
+
+The algorithm for $P_2$ is called an **oracle** (like a burning bush on top of a mountain, or the one at Delphi).
+
+</Solution>
+</Problem>
+
+<Problem n={21} title="Code for Alg_alg" source="Practice Q21">
+
+Outline the code for $Alg_{alg}$ solving $P_{alg}$ using the supposed $Alg_{oracle}$ for $P_{oracle}$ as a subroutine. If $Alg_{oracle}$ also returns a valid solution $S_{oracle}$, you should return a valid solution $S_{alg}$.
+
+<Hint>Map the instance in, call the oracle, map the solution back.</Hint>
+
+<Solution>
+
+```
+algorithm Alg_alg(I_alg)
+  <pre-cond>:  I_alg is an instance of P_alg
+  <post-cond>: determine whether I_alg has a solution S_alg, and if so return it
+begin
+  I_oracle = InstanceMap(I_alg)
+  <ans_oracle, S_oracle> = Alg_oracle(I_oracle)
+  if (ans_oracle = Yes) then
+    ans_alg = Yes
+    S_alg = SolutionMap(S_oracle)
+  else
+    ans_alg = No
+    S_alg = nil
+  end if
+  return <ans_alg, S_alg>
+end algorithm
+```
+
+</Solution>
+</Problem>
+
+<Problem n={22} title="Proving the reduction correct" source="Practice Q22">
+
+What do you have to prove to show this reduction is correct?
+
+<Hint>Three things: one about instances, two about solutions (one in each direction).</Hint>
+
+<Solution>
+
+Prove $Alg_{alg}$ works if $Alg_{oracle}$ works:
+
+1. Given $I_{alg}$, $\text{InstanceMap}(I_{alg})$ is a valid instance $I_{oracle}$.
+2. If $S_{oracle}$ is a solution for $I_{oracle}$, then $S_{alg} = \text{SolutionMap}(S_{oracle})$ is a solution for $I_{alg}$ whose cost is just as good.
+3. If $S_{alg}$ is a solution for $I_{alg}$, then $S_{oracle} = \text{ReverseSolutionMap}(S_{alg})$ is a solution for $I_{oracle}$ whose cost is just as good.
+
+</Solution>
+</Problem>
+
+<Problem n={23} title="Purposes of reductions" source="Practice Q23">
+
+Give two purposes of reductions.
+
+<Hint>New algorithms, and something about hardness.</Hint>
+
+<Solution>
+
+1. Designing new algorithms.
+2. Arguing that a problem is hard or easy.
+3. Identifying equivalence classes of problems.
+
+</Solution>
+</Problem>
+
+<Problem n={24} title="Two reductions from this term" source="Practice Q24">
+
+Name two reductions done this term, one for each purpose.
+
+<Hint>One gives an algorithm from flows. One gives hardness from circuits.</Hint>
+
+<Solution>
+
+- An algorithm for Boys and Girls Marriage (matching) from an algorithm for Network Flows.
+- An algorithm for Circuit Satisfiability from one for 3-Colouring. There is likely no fast one for Circuit-SAT, so likely none for Colouring.
+
+</Solution>
+</Problem>
+
+<Problem n="25a" title="Clause-SAT is NP-complete" source="Practice Q25(a)">
+
+**Clause-SAT**: given a set of clauses, each the OR of literals (a variable or its negation), can you set each variable true/false so every clause is satisfied?
+
+The notes prove (circuit) SAT, 3-Colouring, Course Scheduling, Independent Set, and 3-SAT are NP-complete. In a few sentences, explain how you know Clause-SAT is NP-complete.
+
+<Hint>How does a 3-SAT instance relate to a Clause-SAT instance?</Hint>
+
+<Solution>
+
+Clause-SAT is more general than 3-SAT: every 3-SAT instance is a Clause-SAT instance. So if you can solve any instance of Clause-SAT, you can definitely solve any instance of 3-SAT (3-SAT $\le$ Clause-SAT). Clause-SAT is also in NP, so it is NP-complete.
+
+</Solution>
+</Problem>
+
+<Problem n="25b" title="Card puzzle is NP-complete" source="Practice Q25(b)">
+
+You have a box and cards. The box and each card have $r$ rows and two columns of positions. The box has an X in each position. Each card position is either punched out (hole) or not. Each card goes in face up or flipped left to right (its notch stays at the top). If a row has a hole on the left but not the right, face up covers the right X and not the left. Flipped covers the left X and not the right. Goal: cover every X. A solution says, for each card, whether to flip it.
+
+Prove Card is NP-complete by reducing it to Clause-SAT. Jeff gives step 5:
+
+**5) InstanceMap.** Given clauses $I_{Clause\text{-}SAT}$, build $I_{card}$: one row per clause, one card per variable $x$. In row $c$, card $x$ has its left position **not punched** if $x$ appears positively in $c$, and its right position not punched if $x$ appears negatively in $c$. All other positions are punched. Add one extra card with every left position punched and no right position punched.
+
+Write steps 0) $P_{card} \in NP$, 6) SolutionMap, and 7) Valid to Valid.
+
+<Hint>For 6, what can you assume about the extra card? Flipping the whole deck changes nothing.</Hint>
+
+<Solution>
+
+**0) $P_{card} \in NP$.** Given the cards and an orientation of each, it is easy to check whether every hole position is blocked.
+
+**6) SolutionMap.** Given a valid $S_{card}$ (flipped / not flipped for each card) for $I_{card} = \text{InstanceMap}(I_{Clause\text{-}SAT})$, build a true/false setting $S_{Clause\text{-}SAT}$. If the extra card is flipped in $S_{card}$, flip the entire deck. That does not change whether every position is covered. So WLOG the extra card is not flipped. Then set $x$ true iff its card is not flipped.
+
+**7) Valid to Valid.** Assume every position is covered. Take any clause $c$. The extra card is not flipped and every position is covered, so some variable card $x$ covers the left position of row $c$.
+- If card $x$ is not flipped, its left position in row $c$ is not punched. So $x$ is true and $x$ appears positively in $c$. The clause is satisfied.
+- If card $x$ is flipped, its right position in row $c$ is not punched. So $x$ is false and $x$ appears negatively in $c$. The clause is satisfied.
+
+So every clause is satisfied.
+
+(Jeff's wording "reducing it to Clause-SAT" is backwards from how $\le$ reads. The work shows Clause-SAT $\le$ Card: Card is the oracle.)
+
+</Solution>
+</Problem>
+
+<Problem n="25c" title="Get your son a job" source="Practice Q25(c)">
+
+Your boss can tell whether any detailed airplane spec is a great plane, but he has tried thousands and none are great. Your 31-year-old son in the basement has a magical ability to instantly solve any card puzzle. Using only things from the course notes, how do you get your son a job so he becomes a billionaire?
+
+<Hint>Chain every reduction from the course, from the plane all the way to cards, then map the solution back.</Hint>
+
+<Solution>
+
+Write your boss's method as a Java program that takes a plane description and outputs whether it is great. For a fixed number of input bits $n$, compile it into an AND-OR-NOT circuit. The notes turn this circuit into a graph to 3-colour. The exercise turns that into 3-SAT, which is an instance of Clause-SAT. Above, that becomes a card puzzle.
+
+Your son solves the card puzzle. Convert his solution back to a 3-SAT solution, then a graph colouring, then a satisfying input of the circuit, which is a valid input of the Java program: a great plane. Give it to your boss. You and your son go on to solve all the world's optimization problems.
+
+</Solution>
+</Problem>
+
+<Problem n="26a" title="Card puzzle: solution correspondence" source="Practice Q26(a)">
+
+Jeff spells out this correspondence (here the box has one column of X's):
+
+| | Card Puzzle | Clause-SAT |
+|---|---|---|
+| Input | a box and $n$ cards, each labelled with a variable on the front and its negation on the back | the AND of clauses, each the OR of literals, over $n$ variables |
+| Rows | each card has $m$ rows | $m$ clauses |
+| | card $v$, row $j$, column 1 non-hole | $v$ appears positively in clause $j$ |
+| | card $v$, row $j$, column 2 non-hole | $v$ appears negatively in clause $j$ |
+| Solution | each card flipped or not, put in the box | each variable negated or not |
+| Satisfied | each X has a non-hole of some card covering it | each clause has a variable satisfying it |
+| Determine | Yes iff a satisfying solution exists | Yes iff a satisfying solution exists |
+
+Example clauses: $(a \lor \neg b \lor d) \land (\neg a \lor \neg c \lor d \lor e) \land (b \lor \neg c \lor \neg e) \land (c \lor \neg d) \land (\neg a \lor \neg c \lor e)$.
+
+Spell out the correspondence between a **solution** of the card puzzle and a **solution** of Clause-SAT. (1 sentence)
+
+<Hint>What does flipping a card mean for its variable?</Hint>
+
+<Solution>
+
+A card in a card-puzzle solution is flipped iff the corresponding variable in the corresponding Clause-SAT solution is negated.
+
+</Solution>
+</Problem>
+
+<Problem n="26b" title="Card puzzle: yes iff yes" source="Practice Q26(b)">
+
+Is there a correspondence between an instance of the card puzzle requiring Yes and the corresponding Clause-SAT instance requiring Yes? Explain. (5 sentences)
+
+<Hint>Go from one card and one row, up to all rows, up to "there exists a solution".</Hint>
+
+<Solution>
+
+1. For each $j$ and $v$: card $v$ covers the $j$th X iff variable $v$ satisfies the $j$th clause.
+2. Hence for each $j$: the $j$th X is covered iff the $j$th clause is satisfied.
+3. Hence the card solution satisfies the requirement iff the corresponding Clause-SAT solution does.
+4. Hence a satisfying solution exists for the card instance iff one exists for the corresponding Clause-SAT instance.
+5. Hence the card instance requires Yes iff the corresponding Clause-SAT instance requires Yes.
+
+</Solution>
+</Problem>
+
+<Problem n="26c" title="Card puzzle is in NP" source="Practice Q26(c)">
+
+Using the definition of NP (a poly-time $\text{Valid}(I, S)$, poly in $|I|$), prove the card puzzle is in NP. (1 sentence)
+
+<Hint>What is the witness? How do you check it?</Hint>
+
+<Solution>
+
+Given cards $I$ and whether each is flipped $S$, it is easy to tell whether every X in the box is covered.
+
+</Solution>
+</Problem>
+
+<Problem n="26d" title="Card puzzle is NP-hard" source="Practice Q26(d)">
+
+$P$ is NP-hard iff Clause-SAT $\le P$. Prove the card puzzle is NP-hard by giving a few sentences for steps 4 and 5 of "A Quick Reduction". (4 sentences)
+
+<Hint>Step 4 is the algorithm. Step 5 is the chain of iffs.</Hint>
+
+<Solution>
+
+**Step 4.** Given an oracle for the card puzzle, we give an algorithm for Clause-SAT: given a set of clauses, build the corresponding cards as described above, give them to the oracle, and answer the same.
+
+**Step 5.** Clauses satisfiable $\iff$ card puzzle satisfiable $\iff$ oracle says yes $\iff$ Alg says yes. (See part (b).)
+
+(Jeff's sheet says "Card-SAT" in step 4. It means Clause-SAT.)
+
+</Solution>
+</Problem>

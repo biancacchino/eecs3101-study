@@ -1,0 +1,311 @@
+import { Callout } from '../../components/Blocks'
+import { EventSchedulingViz } from './viz/EventScheduling'
+import { MakingChangeViz } from './viz/MakingChange'
+
+<Callout kind="idea" title="The one-sentence idea">
+
+A greedy algorithm grabs the objects in order of what looks best, makes an irrevocable commit or reject decision about each one, and never looks back. You prove it works with one loop invariant: **"We have not gone wrong. There is at least one optimal solution $S_t$ that extends the choices $A_t$ made so far."**
+
+</Callout>
+
+<Callout kind="steps" title="Jeff's steps (follow them on the test, with these headings)">
+
+1. **Specifications.** What are the objects? What decision is made about each? When is a set of decisions valid? What measure is optimized? Use the details of the question.
+2. **The Greedy Choice.** The criteria for the next "best" object. Fixed or adaptive? How is the irrevocable decision made (usually: commit unless it conflicts with what is already committed)?
+3. **$A_t$ and "$S_t$ extends $A_t$".** $A_t$ = the decisions made in the first $t$ steps. $S_t$ extends $A_t$ if for every object $A_t$ decided, $S_t$ makes the same decision.
+4. **The Loop Invariant.** We have not gone wrong: there is at least one valid optimal solution $S_t$ that extends $A_t$.
+5. **Initially** ($\langle pre \rangle \to \langle LI \rangle$). $A_0 = \emptyset$, so every optimal solution extends it.
+6. **Maintaining the Loop Invariant** ($\langle LI_{t-1} \rangle \,\&\, \neg\langle exit \rangle \,\&\, code_{loop} \to \langle LI_t \rangle$):
+   - **Fly in from Mars.** The algorithm has made decisions $A_{t-1}$. All you know is the LI is true and the exit condition is not.
+   - **$S_{t-1}$.** By the LI there is an optimal $S_{t-1}$ extending $A_{t-1}$. The fairy godmother holds it.
+   - **Taking a step.** $\text{Obj}_t$ = the next best object. $A_t = A_{t-1}$ + the decision about $\text{Obj}_t$.
+   - **Instructions for modifying $S_{t-1}$.** Fully describe $S_t$ *before* proving anything. (a) Maybe $S_{t-1}$ is already consistent. (b) Otherwise make it consistent: change her decision about $\text{Obj}_t$. (c) Check for and fix any conflict: name an object $\text{Obj}'$ in $S_{t-1}$ but not in $A_{t-1}$ and change her decision about it.
+   - **Proving $S_t$ is valid.** Say what valid means for this problem.
+   - **Proving $S_t$ extends $A_t$.** Old decisions untouched, new one matched.
+   - **Proving $S_t$ is optimal.** Show $S_t$ is at least as good as $S_{t-1}$.
+   - **$\to \langle LI_t \rangle$.** $S_t$ witnesses the LI.
+   - **Second case.** If the algorithm rejects $\text{Obj}_t$, it was forced, so she is forced too: $S_t = S_{t-1}$.
+7. **Exiting Loop** ($\langle LI \rangle \,\&\, \langle exit \rangle \to \langle post \rangle$). Every object has been decided, so $A$ is a full solution. By the LI an optimal solution extends it, so it *is* that optimal solution.
+
+</Callout>
+
+## What a greedy algorithm is
+
+An **optimization problem** has instances, an exponential number of solutions per instance, and an easy-to-compute cost for each solution. You want a valid solution with optimal (min or max) cost.
+
+For greedy problems the instance is **a set of objects**, and a solution is **a decision about each object** (usually take it or not). Some sets of decisions are invalid because objects **conflict**.
+
+Brute force tries every solution: exponential. A greedy algorithm instead:
+
+- **Greedy criteria:** gives every possible object a priority and looks at the objects in that order.
+- **Choice criteria:** when it gets the next object, it knows the past but not the future, and makes an **irrevocable** decision: commit, or reject if it conflicts with what it already committed to.
+
+That restriction is why greedy is fast: a small amount of work per object. In recursive backtracking language, greedy follows **one path** down the tree of decisions instead of trying all of them.
+
+The catch: **most** optimization problems have no working greedy algorithm. Taking the best-looking first edge does not give the shortest weighted path, for example. So when you meet a new problem, Jeff's order is: try the obvious greedy algorithms and find counterexamples, then try dynamic programming, then suspect NP-completeness.
+
+## The loop invariant
+
+The tempting loop invariant "the algorithm's solution so far is optimal" makes no sense. After $t$ steps the algorithm has decided only some objects. That is not a solution, so it has no value to be optimal.
+
+Jeff's loop invariant, used for **every** greedy algorithm:
+
+$$
+\text{LI}_t:\ \exists \text{ an optimal solution } S_t \text{ that extends } A_t
+$$
+
+"Extends" means **$S_t$ is longer than $A_t$**: $S_t$ is a full solution that agrees with every decision in $A_t$, and also decides the objects $A_t$ hasn't seen yet. Formally, $\forall \text{Obj},\ A_t(\text{Obj}) \text{ defined} \Rightarrow S_t(\text{Obj}) = A_t(\text{Obj})$. Never write "$A_t$ extends $S_t$".
+
+Intuition: each irrevocable decision **burns bridges**. Committing to object 3 rules out every optimal solution that rejects object 3. That is fine as long as the algorithm never burns the **last** one.
+
+## The greedy proof game
+
+Three players.
+
+<table>
+  <thead><tr><th>Player</th><th>Gives</th><th>Knows</th></tr></thead>
+  <tbody>
+    <tr><td>**Algorithm** (your little brother)</td><td>$A_{t-1}$, then his next decision about $\text{Obj}_t$</td><td>nothing about the other two. He does dumb things.</td></tr>
+    <tr><td>**Fairy godmother**</td><td>a full optimal solution $S_{t-1}$ that extends $A_{t-1}$</td><td>she has magic, so she can find optimal solutions</td></tr>
+    <tr><td>**Prover** (you)</td><td>instructions to massage $S_{t-1}$ into $S_t$</td><td>no magic. Only small changes to what she holds.</td></tr>
+  </tbody>
+</table>
+
+The step of the game:
+
+1. The algorithm has made choices $A_{t-1}$.
+2. The fairy godmother holds $S_{t-1}$ extending $A_{t-1}$.
+3. The algorithm makes its $t$-th decision. Maybe now $S_{t-1}$ no longer extends $A_t$: that bridge is burned.
+4. The prover tells her how to change $S_{t-1}$ into $S_t$ that extends $A_t$, and proves $Val(S_{t-1}) \le Val(S_t)$ (for a max problem; $\ge$ for min).
+
+If $S_{t-1}$ was optimal, $S_t$ is at least as good, so $S_t$ is optimal too. That is $\langle LI_t \rangle$.
+
+**Past, present, future.** $A_{t-1}$ is the algorithm's past and $\text{Obj}_t$ its present. $S_{t-1}$ is a full solution *without* a time line. Its "past" matches $A_{t-1}$. Don't change that. Make its "present" match $\text{Obj}_t$. Then change some of its "future" to fix any conflicts this caused, and show it got no worse.
+
+**The fairy godmother's decisions are not ordered.** Never say "delete the object the fairy godmother took next". She has no "next". Name $\text{Obj}'$ by a property: "the event in $S_{t-1}$ that overlaps $i$", "an edge on the path from $u$ to $v$ in $S_{t-1}$ that the algorithm has not decided".
+
+### Why the game proves the algorithm works
+
+Jeff connects this to Math 1090. Define $potentialVal(A_t) = \max_S Val(S)$ over full solutions $S$ extending $A_t$. The prover winning the game is the logic statement
+
+$$
+\forall I,\ \forall A_t,\ \forall S_{t-1} \text{ extending } A_{t-1},\ \exists S_t \text{ extending } A_t,\ Val(S_{t-1}) \le Val(S_t)
+$$
+
+You prove "for all" by letting an **adversary** hand you the worst $I$, $A_t$, $S_{t-1}$. You prove "there exists" by **constructing** $S_t$. If the prover always wins, then $potentialVal(A_{t-1}) \le potentialVal(A_t)$. Also $A_t$ restricts more than $A_{t-1}$, so $potentialVal(A_t) \le potentialVal(A_{t-1})$. So every step keeps
+
+$$
+\max_S Val(S) = potentialVal(A_0) = potentialVal(A_1) = \dots = potentialVal(A_T) = Val(S_A)
+$$
+
+and the algorithm's final answer is optimal. Each locally optimal choice is globally optimal.
+
+## Making change
+
+**Specifications.** Objects: the coins (many of each denomination; two quarters are different objects). Decision: keep the coin or not. Valid: the kept coins total the amount. Measure: minimize the number of coins.
+
+**Greedy choice.** Consider 25¢, then 10¢, 5¢, 1¢. Take the considered coin as long as it does not exceed the amount.
+
+$92 = 25 + 25 + 25 + 10 + 5 + 1 + 1$: 7 coins.
+
+**Case: the algorithm commits to another 25¢.** It has committed $A_{t-1}$ (say 50¢). She holds $S_{t-1}$, which has $92 - 50 = 42$¢ outside $A_{t-1}$. Since the algorithm can take another quarter, at least 25¢ of her coins are outside $A_{t-1}$. Build a tree of cases so you get them all:
+
+<table>
+  <thead><tr><th>What $S_{t-1}$ has outside $A_{t-1}$</th><th>Replace</th><th>With</th></tr></thead>
+  <tbody>
+    <tr><td>this same 25¢</td><td>nothing</td><td>nothing</td></tr>
+    <tr><td>a different 25¢</td><td>that 25¢</td><td>the algorithm's 25¢</td></tr>
+    <tr><td>no 25¢, at least three 10¢</td><td>$3 \times 10$¢</td><td>the algorithm's 25¢ + 5¢</td></tr>
+    <tr><td>no 25¢, two 10¢</td><td>$2 \times 10$¢ + $1 \times 5$¢</td><td>the algorithm's 25¢</td></tr>
+    <tr><td>no 25¢, one 10¢</td><td>$1 \times 10$¢ + $3 \times 5$¢</td><td>the algorithm's 25¢</td></tr>
+    <tr><td>no 25¢, no 10¢</td><td>5¢ and 1¢ coins totalling 25¢ (at least 5 coins)</td><td>the algorithm's 25¢</td></tr>
+  </tbody>
+</table>
+
+(Where she lacks nickels, pennies of the same value work and remove even more coins.)
+
+- **Valid:** $S_{t-1}$ totalled 92¢. Each swap keeps the total. Still 92¢.
+- **Extends $A_t$:** nothing in $A_{t-1}$ was touched, and the new 25¢ is now in.
+- **Optimal:** each row removes at least as many coins as it adds. $S_t$ has no more coins than $S_{t-1}$.
+
+**Case: the algorithm rejects the next 25¢** (it already has 75¢, and 100¢ exceeds 92¢). She extends $A_{t-1}$ so she also has those 75¢, so she can't take it either. $S_t = S_{t-1}$. Jeff: easy, but it **must be mentioned on any test**. The 10¢, 5¢ and 1¢ cases are similar.
+
+### When greedy fails
+
+Coins 4¢, 3¢, 1¢, amount 6¢. Greedy takes $4 + 1 + 1$ (3 coins). Optimal is $3 + 3$ (2 coins). Try the proof: the algorithm commits to a 4¢, she holds $3 + 3$, and the prover has no way to put a 4¢ in without ending up with more than 2 coins. **Oops.** The loop invariant broke at the first step.
+
+Coins 25¢, 10¢, 1¢ (no nickels), amount 30¢. Greedy: $25 + 5 \times 1$ (6 coins). Optimal: $3 \times 10$ (3 coins).
+
+In the visualizer, the fairy godmother row shows an optimal solution extending $A_t$, while one exists. Watch when it disappears.
+
+<MakingChangeViz />
+
+## Event scheduling
+
+**Specifications.** Instance: events $\langle\langle s_1, f_1\rangle, \dots, \langle s_n, f_n\rangle\rangle$. Decision per event: schedule it in your one room or not. Valid: no two scheduled events overlap. Measure: maximize the number scheduled.
+
+### Greedy criteria that fail
+
+A counterexample is one instance where the greedy answer is worse than optimal. Draw the intervals.
+
+<table>
+  <thead><tr><th>Criteria</th><th>Motivation</th><th>Counterexample</th><th>Greedy</th><th>Optimal</th></tr></thead>
+  <tbody>
+    <tr><td>Shortest event</td><td>doesn't book the room for long</td><td>$[0,5),\ [4,7),\ [6,11)$</td><td>1 (takes $[4,7)$)</td><td>2</td></tr>
+    <tr><td>Earliest starting time</td><td>common in practice</td><td>$[0,10),\ [1,3),\ [4,6),\ [7,9)$</td><td>1 (takes $[0,10)$)</td><td>3</td></tr>
+    <tr><td>Fewest conflicts</td><td>so many can still be scheduled</td><td>see below</td><td>3</td><td>4</td></tr>
+  </tbody>
+</table>
+
+Fewest conflicts: top row $[0,3), [4,7), [8,11), [12,15)$ (4 events, optimal). Three copies of $[2,5)$ and three of $[10,13)$, and one $[6,9)$. The event $[6,9)$ has only 2 conflicts, fewer than anyone, so greedy takes it. That kills $[4,7)$ and $[8,11)$. Each side now has only pairwise-overlapping events left, so greedy gets $1 + 1 + 1 = 3$.
+
+### Earliest finishing time works
+
+**Greedy choice.** Consider events sorted by finishing time. Commit to the next one unless it overlaps an event already committed to. Motivation: free up the room for someone else as soon as possible.
+
+The visualizer starts the fairy godmother with a different optimal schedule, so you can watch the prover massage it. Edit the events to try your own.
+
+<EventSchedulingViz />
+
+### Worked proof, the way Jeff wants it
+
+**Specifications.** Objects are events. For each, decide to schedule it or not. Valid: no two scheduled events overlap. Optimal: maximum number of events.
+
+**The Greedy Choice.** Fixed order: sorted by finishing time $f_i$. Commit to event $i$ unless it overlaps an event already committed to; then reject it.
+
+**The Loop Invariant.** We have not gone wrong. There is at least one optimal solution $S_t$ that extends the choices $A_t$ made so far.
+
+**Initially.** $A_0 = \emptyset$, so every optimal solution extends $A_0$.
+
+**Maintaining the Loop Invariant.**
+
+*Fly in from Mars / $S_{t-1}$.* The algorithm has decided the first $t-1$ events. By $LI_{t-1}$ the fairy godmother holds an optimal $S_{t-1}$ that extends $A_{t-1}$.
+
+*Taking a step, case 1.* The algorithm commits to the next event $i$.
+
+*Instructions for modifying $S_{t-1}$.* If $S_{t-1}$ already contains $i$, then $S_t = S_{t-1}$. Otherwise: "Fairy godmother, add $i$, and delete every event in $S_{t-1}$ that overlaps $i$." That is $S_t = S_{t-1} + i - \{j \in S_{t-1} : j \text{ overlaps } i\}$.
+
+*Proving $S_t$ is valid.* Valid means no two events overlap. $S_{t-1}$ had no overlaps. Adding $i$ could only create overlaps involving $i$, and we deleted every event that overlaps $i$.
+
+*Proving $S_t$ extends $A_t$.* $S_{t-1}$ extended $A_{t-1}$. We added $i$, matching the new decision. The algorithm committed to $i$ because $i$ overlaps none of its committed events, so none of them was deleted. Rejected events are not in $S_{t-1}$, and we added none of them.
+
+*Proving $S_t$ is optimal.* We added one event, so we must delete at most one. Let $j$ be a deleted event. $j$ is not in $A_{t-1}$ and has not been considered yet, so $f_i \le f_j$. Since $j$ overlaps $i$, $s_j < f_i$. So $j$ is running at time $f_i$. Two deleted events would both run at time $f_i$ and overlap each other, which can't happen in $S_{t-1}$. So at most one is deleted, and $|S_t| \ge |S_{t-1}|$.
+
+*$\to LI_t$.* $S_t$ is an optimal solution extending $A_t$.
+
+*Case 2.* The algorithm rejects $i$ because it overlaps a committed event $k$. $S_{t-1}$ extends $A_{t-1}$ so it contains $k$, so it can't contain $i$. $S_t = S_{t-1}$ already extends $A_t$.
+
+**Exiting Loop.** Every event has been decided, so $A$ is a full solution. By the LI there is an optimal $S$ extending $A$. A full solution is only extended by itself, so $A = S$ is optimal.
+
+**Running time.** $O(n \log n)$ to sort. Checking whether $i$ conflicts with committed events only needs a comparison with the **last** committed event, so the loop is $O(n)$.
+
+### Multiple rooms
+
+With $r$ rooms, sort by finishing time again. If an event fits in several rooms, put it in the room whose last event finishes **latest** (smallest gap). If it fits in none, don't schedule it (or open a new room if you are minimizing rooms). The proof swaps the **futures** of the two rooms. Full details are practice question 4.
+
+## Minimum spanning tree
+
+**Specifications.** Instance: an undirected graph with edge weights. Objects: edges. Decision: take the edge or not. Valid: the taken edges form a tree (no cycles) that **spans** (nodes connected in the graph stay connected). Measure: minimize the total weight.
+
+**The Greedy Choice (Kruskal).** Fixed order: edges by increasing weight. Commit to the edge unless it creates a cycle with the edges already committed to.
+
+**Taking a step, case 1.** The algorithm commits to $\langle u, v \rangle$.
+
+**Instructions for modifying $S_{t-1}$.** If $S_{t-1}$ has $\langle u, v \rangle$, done. Otherwise, because $S_{t-1}$ spans, it has a unique path from $u$ to $v$. The algorithm can't have committed to every edge on this path (adding $\langle u, v \rangle$ would have made a cycle). It can't have rejected one (then $S_{t-1}$ would have rejected it too). So let $\langle u', v' \rangle$ be an edge on this path that the algorithm has **not yet decided**. $S_t = S_{t-1} + \langle u, v \rangle - \langle u', v' \rangle$.
+
+- **Valid (acyclic):** adding $\langle u, v \rangle$ made exactly one cycle, the path plus $\langle u, v \rangle$, and removing $\langle u', v' \rangle$ breaks it.
+- **Valid (spanning):** for any $x, y$, the oracle gives a path in $S_{t-1}$. If it used $\langle u', v' \rangle$, go the other way around the cycle. That is a path in $S_t$.
+- **Extends $A_t$:** we removed only an undecided edge and added the committed one.
+- **Optimal:** $\langle u', v' \rangle$ hasn't been considered yet and edges are sorted, so $w_{u,v} \le w_{u',v'}$. The weight changes by $w_{u,v} - w_{u',v'} \le 0$. (Since $S_{t-1}$ was already optimal, they are actually equal: multiple optimal trees only come from equal weights.)
+
+**Case 2.** The algorithm rejects $\langle u, v \rangle$ because it makes a cycle with committed edges. She has those edges too, so she can't have $\langle u, v \rangle$. $S_t = S_{t-1}$.
+
+**Cycle detection.** Keep the nodes in connected components (union-find). An edge inside one component makes a cycle. An edge between two components does not: merge them. Time $O(E \log E)$ for the sort; union-find is nearly constant per edge.
+
+Jeff's warm-up: even if the first edge the little brother takes looks expensive, it may be fine. The loop invariant asks only that *some* optimal solution still extends his choices.
+
+## Adaptive greedy
+
+**Fixed priority:** sort the objects once, best to worst, and loop through them (Kruskal, event scheduling).
+
+**Adaptive priority:** the criteria depends on what has been committed so far. Each step pick the current best. Re-sorting each time is too slow, so use a **priority queue**.
+
+- **Prim:** grow a tree out from $s$, each step committing to the cheapest edge leaving the current component. Useful when you only discover edges by searching from $s$.
+- **Dijkstra's** shortest weighted paths is greedy with an adaptive priority.
+- The river problem (practice Q3) is adaptive: the best next stone depends on where you stand.
+
+## Interval point cover
+
+**Problem.** Given points on a line and intervals, choose the fewest intervals that cover every point.
+
+**Fails:** take the interval covering the most uncovered points. A big middle interval can cover the most, yet you still need the two outer intervals, which alone cover everything.
+
+**Works:** consider the **leftmost uncovered point**. Of the intervals covering it, take the one that goes **furthest to the right**. (Not the longest one. Overlap is fine.)
+
+**Instructions for modifying $S_{t-1}$.** "Fairy godmother, you must have some interval covering this point (you cover every point). Replace any such interval with ours." Be specific about which interval: an *it* or *that* without saying what it is loses marks.
+
+- **Extends $A_t$:** no committed interval covers the point (it was uncovered), so none was deleted.
+- **Optimal:** added one, deleted at least one.
+- **Valid:** points to the left were already covered by committed intervals, which $S_t$ keeps. This point is covered by the new interval. Points to the right that her interval covered are covered by ours, because ours reaches at least as far right.
+
+**Implementation with events.** Sweep left to right. Interval start: add it to a priority queue keyed by right end. Point: if not covered, cover it with the queue's furthest-right interval. Interval end: ignore it (no harm leaving it in).
+
+## Huffman codes (communication and entropy)
+
+**Problem.** Object $i$ has probability $p_i$. Find a prefix code (a binary tree) minimizing the expected bits $\sum_i p_i L_i$, where $L_i$ is the depth of $i$.
+
+**Greedy.** Put the objects in a priority queue by probability. Take the two **least likely**, make them siblings in a little tree, join them into one object with the summed probability, and repeat until one object of probability 1 is left.
+
+**Massaging.** "Fairy godmother, the two lowest leaves of your tree are siblings. Swap them with the two the algorithm just merged." Extends: the trees already merged are kept. Valid: still a tree, we only rearranged subtrees. Optimal: we gave things with higher $p_i$ shorter $L_i$, so $\sum_i p_i L_i$ did not go up.
+
+Entropy: if lengths didn't have to be integers, the best is $L_i = \log(1/p_i)$, giving $H(p) = \sum_i p_i \log(1/p_i)$ bits. Huffman is at most one bit longer.
+
+## Horn clauses
+
+Variables are true or false. Two kinds of clauses: **positive implications** ($x \wedge y \Rightarrow z$, an AND of unnegated variables implying one unnegated variable, or just $\Rightarrow z$) and **negative clauses** ($\neg x \vee \neg y \vee \neg z$, an OR of negated variables).
+
+**Greedy:** start with every variable false. Only set a variable true when **forced** by an implication whose left side is all true. At the end, check the negative clauses. If one fails, there is no satisfying assignment: every variable set true was forced, so any solution must set it true too.
+
+This is the **forced moves** idea: when the algorithm's decision is forced by its earlier ones, the fairy godmother made the same earlier decisions, so she is forced the same way, and $S_t = S_{t-1}$.
+
+## Knapsack
+
+**Specifications.** Instance $\langle V, \langle v_1, p_1 \rangle, \dots, \langle v_n, p_n \rangle\rangle$. Solution: a set $S$ with $\sum_{i \in S} v_i \le V$. Maximize $\sum_{i \in S} p_i$.
+
+Integer knapsack has no working greedy algorithm (it is NP-complete):
+
+- **Most valuable first:** $V = 8$, objects $(v,p) = (7,5), (4,4), (4,4)$. Greedy gets 5, optimal 8.
+- **Highest density $p_i/v_i$ first:** $V = 7$, same objects. Greedy takes a $(4,4)$ and nothing else fits: 4. Optimal 5.
+
+**Fractional knapsack** (you may take part of an object and get that part of its price) does work with highest density first: commit to whole objects until the last one, which is cut to fill the bag. With $V = 7$: $(4,4)$ plus $\tfrac34$ of the other $(4,4)$ gives $4 + 3 = 7 > 5$.
+
+**Massaging.** The algorithm adds object $J_t$. "Fairy godmother, keep $J_1, \dots, J_{t-1}$, put in $J_t$, and throw out the same volume of things the algorithm hasn't taken." Valid: same total volume. Extends: committed objects untouched. Optimal: swap one unit of volume at a time. Each unit of $J_t$ is worth at least the unit of $K$ it replaces, because the algorithm could have picked $K$ and didn't, so $p_K/v_K \le p_{J_t}/v_{J_t}$.
+
+Non-integer versions of problems are often much easier than integer ones.
+
+<Callout kind="exam">
+
+The greedy question is **written**: give the algorithm and prove it with Jeff's headings, or give counterexamples.
+
+- Write the **Greedy Choice** precisely, including fixed or adaptive and what happens on a conflict.
+- **Fully describe $S_t$ before proving anything.** That is the first thing Jeff looks at when marking.
+- Prove the three things separately and say what each means *for this problem*: valid, extends $A_t$, optimal. Don't use "valid" or "extends" without defining them.
+- Always write the **reject / forced case**, even though it is easy.
+- Counterexample questions: give one concrete instance, what greedy returns, and a better solution. Numbers, not a vague picture.
+- No need to "insult the fairy godmother" by noting $S_t$ might be strictly better. "At least as good" is enough.
+
+</Callout>
+
+<Callout kind="trap">
+
+- LI "the algorithm's solution so far is optimal". Wrong: a partial set of decisions is not a solution.
+- "$A_t$ extends $S_t$". Backwards. $S_t$ is the full one, so $S_t$ extends $A_t$.
+- "Delete the object the fairy godmother took next." She makes no decisions in order. Name $\text{Obj}'$ by a property.
+- Using "it" or "that" without saying what it is. Jeff takes off marks.
+- Deleting an object that is in $A_{t-1}$. Then $S_t$ no longer extends $A_{t-1}$.
+- Proving "the algorithm's steps are valid" instead of "$S_t$ is valid". The question is about the prover's $S_t$.
+- Proving optimality by "the algorithm chooses the best". You must show $Val(S_t)$ is at least $Val(S_{t-1})$.
+- Forgetting the river check: every single jump in $S_t$ must be at most 1 meter, including the one right after the change.
+- Thinking a greedy rule works because it works on one example. One counterexample kills it; a proof needs the game.
+
+</Callout>

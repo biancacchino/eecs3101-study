@@ -1,0 +1,69 @@
+## Jeff's steps (one paragraph each, with the heading)
+
+- [ ] **Specification**: pre and post conditions.
+- [ ] **Define Loop Invariant**: a picture at the top of the loop, plus its type.
+- [ ] **Step**: $\text{code}_{\text{loop}}$, quick description, no miracles.
+- [ ] **Maintaining**: LI' & not exit & code ⇒ LI''. Use $x'$, $x''$. Fly in from Mars.
+- [ ] **Exit**: sufficient progress, or panic (can't maintain the LI). Never the postcondition.
+- [ ] **Establishing**: pre & code ⇒ LI. Laziest start, $i = 0$.
+- [ ] **Obtaining the Postcondition**: LI & exit & code ⇒ post.
+- [ ] **Termination**: measure of progress, starts finite, $\ge 1$ per iteration, enough progress means exit.
+- [ ] **Running Time**: iterations times cost per iteration, in terms of input size.
+
+Each proof step: "By $\langle\ldots\rangle$ I know ...", "By the code ...", "Hence ...".
+
+## LI types
+
+| Type | Picture |
+|---|---|
+| More of the input | prefix read; solution for it + extra info |
+| More of the output | first $i$ outputs produced |
+| Narrowing search space | if it exists, it's in here |
+| Shrinking instance | smaller instance, same answer |
+| Fairy God Mother | as comfortable as possible given progress |
+| Data structure | invariants hold after every operation |
+
+## Classic problems
+
+| Problem | Loop invariant | Time |
+|---|---|---|
+| Max | $m$ = max of $A[1..i]$ | $\Theta(n)$ |
+| Insertion sort | $A[1..i]$ sorted, rest untouched | $\Theta(n^2)$ |
+| Selection sort | $A[1..i]$ = $i$ smallest, sorted; all left $\le$ all right | $\Theta(n^2)$ |
+| Binary search | key in $A$ $\Rightarrow$ key in $A[i..j]$; `key <= A[mid] ? j=mid : i=mid+1`; exit $i=j$ | $\Theta(\log n)$ |
+| Partition | left $\le p$, right $\ge p$, middle unseen | $\Theta(n)$ |
+| GCD | $\text{GCD}(x,y)=\text{GCD}(a,b)$; $\langle y, x \bmod y\rangle$; exit $y=0$ | $O(n)$ iters, $O(n^2)$ bits |
+| Ethiopian multiply | $\ell r + s = xy$; odd: $\ell$--, $s$+=$r$; halve $\ell$, double $r$; exit $\ell=0$ | $\Theta(n^2)$ bits |
+| Multiply by adding | $XY = xY + a$, $0 \le x \lt 2^i$; exit $i=0$ | $O(n^2)$ bits |
+| Square root by digits | $p$ = first $t$ pairs, $q$ = first $t$ digits, $r = p - q^2 \ge 0$ max $q$ | $O(n^2)$ |
+| LCIS | best block of $A[1..i]$ **and** best block ending at $i$ | $\Theta(n)$ |
+| d+1 colouring | $i$ nodes coloured, no monochromatic edge | $O(dn)$ |
+| Cake cutting | $[0,a]$ given to $Q$, each $\ge \frac1n$; rest worth $\ge \frac{n-\lvert Q\rvert}{n}$ to others | $O(n^2)$ |
+| Sorted matrix search | best found outside $A[i..n,1..j]$; start top-right | $n+m-1$ |
+| Tournament path | Ham. path on first $i$ nodes; insert $v_{i+1}$ at a red-blue switch | $O(n^2)$ |
+| Euler tour | path of $i$ distinct edges $s \to v$; restart at $u$ with unused edge | |
+| Lake monster | monster opposite me; progress $r$; exit $r \approx \frac14$ | |
+| 3 in a row | white blocks: black on left; length 2 has black on both ends; none of 3 | |
+| n in a row | $10^{n-i}$ isolated blocks of length $i$ | $\le 2 \cdot 10^n$ whites |
+| Radix sort | sorted by $i$ lowest digits; stable sort | $\Theta(d(n+k))$ |
+| Counting sort | count, prefix positions, place in order | $\Theta(n+k)$ |
+| Sorting lower bound | $N!/2^t$ instances look the same | $\Omega(N \log N)$ |
+
+## Time and sums
+
+- Size $n$ = bits of input. Value $N \approx 2^n$. Linear in $N$ = exponential in $n$.
+- $\Theta(1) \lt \Theta(\log n) \lt \Theta(n) \lt \Theta(n \log n) \lt \Theta(n^2) \lt n^{O(1)} \lt 2^{\Theta(n)}$.
+- $\sum_{i=1}^n i^d = \Theta(n^{d+1})$ (terms $\times$ biggest). $\sum i = \frac{n(n+1)}{2}$.
+- Geometric: $\Theta(\text{biggest term})$. $\sum_{i=0}^n 2^i = 2^{n+1}-1$. Ratio $\lt 1$: $\Theta(1)$.
+- Harmonic: $\sum \frac1i = \Theta(\log n)$.
+
+## Traps
+
+- LI as an action ("insert next", "$i$ increasing").
+- LI too weak (LCIS, selection sort).
+- Exit = postcondition.
+- `i = i + 1` as math; write $i'' = i' + 1$.
+- Proof for one iteration or an example instead of a generic one.
+- "i increases" given as the measure.
+- Binary search `i = mid` with `mid` rounded down: loops forever.
+- Running time in the value instead of the size.

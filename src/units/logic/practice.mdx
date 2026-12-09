@@ -1,0 +1,190 @@
+import { Hint, Solution, Problem } from '../../components/Blocks'
+
+There is no official practice set for this unit.
+These questions are written from the slides, so every solution is unofficial.
+
+<Problem n={1} title="Who moves first" source="From slides">
+
+For each statement, say who picks each variable (prover or adversary), in what order, and whether the statement is true over the integers.
+
+1. $\forall x\ \exists y:\ y > x$
+2. $\exists y\ \forall x:\ y > x$
+
+<Hint>
+
+$\forall$ is the adversary's move, $\exists$ is the prover's. Each player sees the moves before theirs.
+
+</Hint>
+
+<Solution unofficial>
+
+1. Adversary picks $x'$, then the prover picks $y'$. True: let $y' = x' + 1$.
+2. Prover picks $y'$, then the adversary picks $x'$. False: the adversary sees $y'$ and picks $x' = y'$, so $y' > x'$ fails.
+
+</Solution>
+
+</Problem>
+
+<Problem n={2} title="One program or many" source="From slides">
+
+Let $P$ be the problem "input $x$, output $x^2$". Which statement says $P$ has an algorithm? Why is the other one useless?
+
+- (a) $\exists$ Java program $J$ $\forall$ inputs $x$: $J(x) = P(x)$
+- (b) $\forall$ inputs $x$ $\exists$ Java program $J$: $J(x) = P(x)$
+
+<Hint>
+
+In (b), the program is picked after the input is known.
+
+</Hint>
+
+<Solution unofficial>
+
+(a) says one program works for every input. That is an algorithm.
+(b) lets each input have its own program: for input 3, `return(9)` works. It is true for every problem, so it says nothing.
+
+</Solution>
+
+</Problem>
+
+<Problem n={3} title="Negate it" source="From slides">
+
+Push the negation all the way in. No $\neg$ may sit in front of a quantifier.
+
+1. $\neg\, \forall b\ \exists g:\ \text{Loves}(b, g)$
+2. $\neg\, \exists c > 0\ \exists n_0\ \forall n \ge n_0:\ f(n) \le c \cdot g(n)$
+3. $\neg\, (\alpha \Rightarrow \beta)$
+
+<Hint>
+
+Each quantifier flips as the $\neg$ passes it. The bounds like $c > 0$ and $n \ge n_0$ stay.
+
+</Hint>
+
+<Solution unofficial>
+
+1. $\exists b\ \forall g:\ \neg\text{Loves}(b, g)$. Some $b$ has no $g$ at all with $\text{Loves}(b, g)$.
+2. $\forall c > 0\ \forall n_0\ \exists n \ge n_0:\ f(n) > c \cdot g(n)$. This is "$f \notin O(g)$".
+3. $\alpha \wedge \neg\beta$.
+
+</Solution>
+
+</Problem>
+
+<Problem n={4} title="Contrapositive or converse" source="From slides">
+
+"If my grandfather babysits, I get cookies." Which of these mean the same thing?
+
+- (a) If I get cookies, my grandfather babysat.
+- (b) If I don't get cookies, my grandfather did not babysit.
+- (c) My grandfather does not babysit, or I get cookies.
+- (d) If my grandfather does not babysit, I don't get cookies.
+
+<Hint>
+
+$\alpha \Rightarrow \beta$ is the same as $\neg\beta \Rightarrow \neg\alpha$ and as $\neg\alpha \vee \beta$.
+
+</Hint>
+
+<Solution unofficial>
+
+(b) and (c).
+(b) is the contrapositive and (c) is $\neg\alpha \vee \beta$.
+(a) is the converse and (d) is the inverse. Neither follows: grandma might babysit and give cookies too.
+
+</Solution>
+
+</Problem>
+
+<Problem n={5} title="Prove a Big-O bound" source="From slides">
+
+Prove $2n^2 + 7 \in O(n^2)$ with the prover/adversary game. Name $c$ and $n_0$.
+
+<Hint>
+
+For $n \ge 1$, $7 \le 7n^2$.
+
+</Hint>
+
+<Solution unofficial>
+
+We need $\exists c > 0\ \exists n_0\ \forall n \ge n_0:\ 2n^2 + 7 \le c \cdot n^2$.
+
+1. Let $c = 9$ and $n_0 = 1$.
+2. Let $n \ge 1$ be arbitrary.
+3. Since $n \ge 1$, $n^2 \ge 1$, so $7 \le 7n^2$. Then $2n^2 + 7 \le 2n^2 + 7n^2 = 9n^2 = c \cdot n^2$.
+
+Other constants work too, for example $c = 3$, $n_0 = 3$, since $7 \le n^2$ once $n \ge 3$.
+
+</Solution>
+
+</Problem>
+
+<Problem n={6} title="Disprove a Big-O bound" source="From slides">
+
+Prove $n^3 \notin O(n^2)$.
+
+<Hint>
+
+Negate first. Now the adversary gives you $c$ and $n_0$, and you pick $n$.
+
+</Hint>
+
+<Solution unofficial>
+
+Negation: $\forall c > 0\ \forall n_0\ \exists n \ge n_0:\ n^3 > c \cdot n^2$.
+
+1. Let $c > 0$ and $n_0$ be arbitrary.
+2. Let $n = \max(n_0, \lceil c \rceil + 1)$. So $n \ge n_0$ and $n > c$.
+3. Since $n > c$ and $n^2 > 0$, $n^3 = n \cdot n^2 > c \cdot n^2$.
+
+Your $n$ depends on $c$ and $n_0$, which is allowed because they were picked first.
+
+</Solution>
+
+</Problem>
+
+<Problem n={7} title="Using an assumption" source="From slides">
+
+You are proving: if $S$ spans, then $S'$ spans. Here "$S$ spans" means $\forall$ nodes $x, y$ $\exists$ a path from $x$ to $y$ in $S$.
+Write the first four sentences of the proof, saying which player each sentence belongs to.
+
+<Hint>
+
+The "if" part is given to you by the oracle. The "then" part is what you prove, so the adversary moves first in it.
+
+</Hint>
+
+<Solution unofficial>
+
+1. "Assume $S$ spans." The oracle assures this (deduction).
+2. "Let $x', y'$ be arbitrary nodes." The adversary picks them for the statement "$S'$ spans".
+3. "Since $S$ spans, there is a path $P$ from $x'$ to $y'$ in $S$." You plug the adversary's nodes into the oracle's $\forall$, and she hands you $P$.
+4. "Let $P'$ be ..." You construct a path in $S'$ from $P$ (for example, go the other way around the cycle if $P$ used the deleted edge).
+
+</Solution>
+
+</Problem>
+
+<Problem n={8} title="Theta from the definition" source="From slides">
+
+Is $\frac{n^2}{100} \in \Theta(n^2)$? Give the constants for both directions.
+
+<Hint>
+
+$\Theta$ needs $O$ and $\Omega$. Each one gets its own $c$ and $n_0$.
+
+</Hint>
+
+<Solution unofficial>
+
+Yes.
+
+- $O$: let $c = 1$, $n_0 = 1$. For every $n \ge 1$, $\frac{n^2}{100} \le n^2$.
+- $\Omega$: let $c = \frac{1}{100}$, $n_0 = 1$. For every $n \ge 1$, $\frac{n^2}{100} \ge \frac{1}{100} \cdot n^2$.
+
+Constant factors never change the $\Theta$ class.
+
+</Solution>
+
+</Problem>

@@ -1,0 +1,318 @@
+import { Callout } from '../../components/Blocks'
+import { MergeSortFrames } from './viz/MergeSortFrames'
+import { RecurrenceLevels } from './viz/RecurrenceLevels'
+
+<Callout kind="idea" title="The one-sentence idea">
+
+Solve your own instance by giving **smaller instances of the same problem** to friends, **trusting** them to return correct answers, and **combining** those answers. Solve tiny instances yourself.
+
+</Callout>
+
+Jeff: "People do have a hard time getting recursion. But then a light goes off and they get it. It is a matter of them trusting the friends."
+The whole unit is that trust, made precise with pre and postconditions, plus a way to count the running time.
+
+<Callout kind="steps" title="Jeff's steps: Recursion and Friends">
+
+1. **Carefully write the specifications.**
+   Precondition: the set of legal instances (so you know what you can give a friend).
+   Postcondition: the required output (so you know what you can expect from a friend).
+2. **Focus on only one step.** Do not trace out the entire computation.
+3. **Consider your input instance.** You know nothing except what the precondition gives you. Every path in your code returns what the postcondition requires.
+4. **If your instance is sufficiently small, solve it yourself** as a base case.
+5. **Construct one or more subinstances.** Each must (a) meet the precondition and (b) be smaller by some definition of size.
+6. **Assume by magic (strong induction) your friends give you a correct solution** for each.
+7. **Use their solutions to find a solution to your own instance.**
+8. **Do not worry about who your boss is or how your friends solve theirs.** No global variables or effects.
+9. **If you want more from your friends, change the pre and/or postconditions.** Document it, make sure you and all friends use the same ones, and handle the change yourself.
+10. **The code does not need to be much more complex than the template** (below).
+11. **Give and solve the recurrence relation** for the running time.
+
+**Formal proof:** Precond ⇒ Precond, Smaller or Basecase, Postcond ⇒ Postcond, and the base case meets the postcondition.
+
+</Callout>
+
+## Friends and strong induction
+
+**Intuition.** A recursive algorithm looks circular: "assume you have an algorithm that works, use it to write an algorithm that works." Jeff's house picture: to get into my house I need the key from a smaller house. To get into that one, the key from a smaller one. The smallest house you break into by brute force. So it is not circular, as long as each house is smaller and the smallest one is handled.
+
+You are **one stack frame**. You get an instance from your boss. You do not know who your boss is or why he wants it. You hire friends, give each a smaller legal instance, and they hand back correct answers. You never ask how. "Trust your friends. Don't micro manage them."
+
+**Formal.** Let $S(i)$ = "my algorithm gives the correct answer on every input of size $i$." The strong induction axiom is
+
+$$
+S(0) \;\wedge\; \forall i\,\big[(\forall j < i\; S(j)) \rightarrow S(i)\big] \;\Longrightarrow\; \forall i\; S(i).
+$$
+
+- $S(0)$ is your **base cases**: you solve them yourself.
+- $(\forall j < i\; S(j)) \rightarrow S(i)$ is your **one step**. The assumption $\forall j < i\; S(j)$ is exactly "my friends work on every smaller instance." Ordinary induction would only give you $S(i-1)$. Strong induction gives you every smaller size, which you need when the friend gets $n/2$ instead of $n-1$.
+
+That is why the formal proof of a recursive program has these parts:
+
+| Proof step | What you show |
+|---|---|
+| Precond ⇒ Precond | If my instance meets the precondition, each subinstance does too. |
+| Smaller or Basecase | If my instance is small (by my measure), it is a base case and I don't recurse. Otherwise every subinstance is smaller by the same measure. Sizes are finite. |
+| Postcond ⇒ Postcond | If my friends' outputs meet the postcondition for their subinstances, my combined output meets it for mine. |
+| Base case | My answer for each base case meets the postcondition. |
+
+### The template
+
+Jeff: "This is the format of all recursive programs. Don't deviate from this. Or else!"
+
+```text
+algorithm Alg(a, b, c)
+<pre-cond>:  a is a tuple, b an integer, c a binary tree.
+<post-cond>: outputs x, y, z, which are useful objects.
+begin
+    if (<a, b, c> is a sufficiently small instance) return (<[0], 0, emptyTree>)
+    <a1, b1, c1> = a part of <a, b, c>
+    <x1, y1, z1> = Alg(<a1, b1, c1>)
+    <a2, b2, c2> = a different part of <a, b, c>
+    <x2, y2, z2> = Alg(<a2, b2, c2>)
+    <x, y, z> = combine <x1, y1, z1> and <x2, y2, z2>
+    return (<x, y, z>)
+end algorithm
+```
+
+What the marker checks on this shape:
+
+- Every input and output is documented in the pre and postcondition.
+- Each recursive call gets the **right types** of input (a tuple, an integer, a tree) and is a smaller instance of the **same** problem.
+- You **save** what each friend returns and **use** it. Calling a friend and throwing away the answer means you expect him to do something global.
+- Every path returns things of the right type.
+- Variables get one value and keep it. This is not an iterative algorithm. No `++i`, no global counters. If you change a local `n`, neither your friends nor your boss ever see it.
+
+## Stack frames: how it really runs
+
+A **stack frame** is "a particular execution of one routine on one particular input instance." It holds that call's inputs, local variables, and return address. When you call a friend, a new frame is pushed on top. When he returns, it pops and you continue.
+
+There are four ways to look at a recursive algorithm (Jeff's slide "Representations"):
+
+| View | Good for | Problem |
+|---|---|---|
+| Code | running on a computer | "I am not a computer" |
+| Stack of stack frames | how it actually runs | crazy making |
+| Tree of stack frames | seeing the whole computation, counting time | too much detail to design with |
+| Friends (strong induction) | designing and proving, one step at a time | you must trust |
+
+Design with the **friends** view. Use the **tree of stack frames** only to count the running time.
+
+## Merge sort, the friends way
+
+- **Pre:** a list of $n$ values (repeats allowed). **Post:** the same values in non-decreasing order.
+- **Base case:** a list of size $\le 1$ is already sorted. Return it.
+- **Subinstances:** split into a first half and a second half. Each is a list (meets the pre) and has fewer elements (smaller). No real work.
+- **Friends:** by magic they return both halves sorted.
+- **Combine:** merge two sorted lists into one. Lots of work: $\Theta(n)$.
+
+Here it also returns the number of inversions (practice question 9): $I = I_1 + I_2 + $ the pairs that cross the two halves, counted while merging.
+Step through it. Each box is one stack frame. The top row is you. Watch how each frame only ever talks to its boss and its two friends.
+
+<MergeSortFrames />
+
+Jeff's four recursive sorts differ in where the work goes:
+
+| | Sizes $n/2, n/2$ | Sizes $n-1, 1$ |
+|---|---|---|
+| Minimal effort splitting, lots of effort recombining | Merge sort | Insertion sort |
+| Lots of effort splitting, minimal effort recombining | Quick sort | Selection sort |
+
+**Quick sort.** Partition around a randomly chosen pivot into "$\le$ pivot" and "$\ge$ pivot". Friends sort each side. Glue them together (no real work).
+Best $T(n) = 2T(n/2) + \Theta(n) = \Theta(n \log n)$.
+Worst (pivot is the smallest, e.g. first element of a sorted list) $T(n) = T(0) + T(n-1) + \Theta(n) = \Theta(n^2)$.
+Expected, with a random pivot: about $T(n) = T(\tfrac13 n) + T(\tfrac23 n) + \Theta(n) = \Theta(n \log n)$, since every level does $\Theta(n)$ and there are $\log_{3/2} n$ levels.
+Why random: the adversary knows your algorithm. If you always pivot on the middle item, he puts the smallest element in the middle. He cannot predict your coin flips.
+
+## Size of an instance
+
+There are two different "sizes".
+
+- For **running time**, size is the number of bits to write the input. For $\langle n, m \rangle$ that is $\log n + \log m$.
+- For **friends**, you, the designer, choose any measure of size: a function from instances to the reals. Your friends' instances must be smaller by it, and you must solve every sufficiently small instance yourself by the same measure.
+
+Example: $R(n, m)$ recurses on $\langle n-1, m+2 \rangle$ and $\langle n+1, m-3 \rangle$, with base case $n \le 0$ or $m \le 0$. Neither $n$ nor $m$ works as the size. Try $\text{size} = an + bm$ and make both friends one smaller:
+$a(n-1) + b(m+2) = an + bm - 1$ and $a(n+1) + b(m-3) = an + bm - 1$. Solving gives $a = 5$, $b = 2$. So $\text{size} = 5n + 2m$ drops by 1 every call, and the depth is at most $5n + 2m$.
+
+If no measure works, show **an infinite path** down the recursion tree. That proves the program does not halt.
+
+## Recurrence relations
+
+**Intuition.** $T(n)$ is the total time for me and all my friends to solve my instance of size $n$. I do $f(n)$ work myself. I have $a$ friends. Each friend's instance has size $n/b$, and by the definition of $T$, he and all his friends take $T(n/b)$. So
+
+$$
+T(n) = a\,T(n/b) + f(n), \qquad T(1) = \Theta(1).
+$$
+
+Jeff's steps use $f(n) = n^c$. On a test, you read off three numbers: $a$ = number of friends, $b$ = factor the size shrinks by, $c$ = exponent of the work you personally do.
+
+**Jeff's method: add up the levels of the tree of stack frames.**
+
+| Level | Instance size | Work per frame | # stack frames | Work in level |
+|---|---|---|---|---|
+| $0$ | $n$ | $f(n)$ | $1$ | $f(n)$ |
+| $1$ | $n/b$ | $f(n/b)$ | $a$ | $a \cdot f(n/b)$ |
+| $i$ | $n/b^i$ | $f(n/b^i)$ | $a^i$ | $a^i \cdot f(n/b^i)$ |
+| $h = \frac{\log n}{\log b}$ | $1$ | $T(1)$ | $a^h = n^{\log a / \log b}$ | $n^{\log a / \log b} \cdot T(1)$ |
+
+The height $h$ solves $n/b^h = 1$. The number of base cases is $a^h = a^{\log n/\log b} = n^{\log a/\log b}$. Jeff: "you need to memorize that the number of base cases is $n^{\log a / \log b}$."
+
+The level sums usually form a **geometric** sum, and a geometric sum is $\Theta$ of its biggest term. So the answer is either the top or the bottom:
+
+| Compare | Who dominates | $T(n)$ |
+|---|---|---|
+| $\frac{\log a}{\log b} \lt c$ | top level (me) | $\Theta(n^c)$ |
+| $\frac{\log a}{\log b} \gt c$ | base cases | $\Theta(n^{\log a/\log b})$ |
+| $\frac{\log a}{\log b} = c$ | all levels about equal | $\Theta(n^c \log n)$ |
+
+In the equal case the sum is no longer geometric. It is $\Theta(\log n)$ levels of the same work, which is where merge sort's $\log n$ comes from.
+
+Try it. Start with $4T(n/2) + n$, then set $a = 3$ (Karatsuba), then $a = 2$ (merge sort), then $c = 2$.
+
+<RecurrenceLevels />
+
+**Logs without a calculator.** The base does not matter in $\log a / \log b$, since changing base multiplies top and bottom by the same constant. Pick the easiest base: $\frac{\log 27}{\log 9} = \frac{\log_3 27}{\log_3 9} = \frac32$. Jeff won't ask you $\log 25 / \log 9$.
+
+**How big can the friend's instance be?** $n/b$, $n/b + 1$, $n/b + 100$, even $n/b + 100\, n/\log n$ are all fine: no real change to the time. But $n - 1$ is a different world.
+
+**Subtract instead of divide:** $T(n) = a\,T(n - b) + f(n)$. Now there are $h = n/b$ levels.
+If $a \ge 2$ there are $a^{n/b}$ base cases: exponential, dominated by the base cases.
+If $a = 1$ the total is $\sum_i f(n - ib)$, which is $\Theta(n \cdot f(n))$ for polynomial $f$ (for example $T(n) = T(n-1) + n = \Theta(n^2)$).
+
+### Multiplying, the example that started it
+
+Grade school multiplication of two $n$-digit numbers is $\Theta(n^2)$. Split $X = a\,2^{n/2} + b$ and $Y = c\,2^{n/2} + d$. Then $XY = ac\,2^n + (ad + bc)\,2^{n/2} + bd$.
+
+- Four friends ($ac, ad, bc, bd$), each half size, and I add and shift: $T(n) = 4T(n/2) + n$. Here $\log 4/\log 2 = 2 \gt 1 = c$, so base cases dominate: $\Theta(n^2)$. "All that work for nothing!"
+- **Gauss's hack:** compute $e = ac$, $f = bd$, and $(a+b)(c+d)$. Then $ad + bc = (a+b)(c+d) - e - f$. Three friends: $T(n) = 3T(n/2) + n = \Theta(n^{\log 3/\log 2}) = \Theta(n^{1.58})$ (Karatsuba 1962).
+
+Killing one friend is not a 25% saving. Every friend also kills one of his friends, all the way down. Work is never destroyed by handing it out. You only save time by actually removing work, which is what Gauss's trick does.
+
+### Power
+
+Compute $b^N$. Splitting $N$ into $\lfloor N/2 \rfloor$ and $\lceil N/2 \rceil$ and asking two friends gives $T(N) = 2T(N/2) + 1 = \Theta(N)$. That is **exponential** in the input size $n = \log N$ bits. Ask **one** friend for $b^{\lfloor N/2 \rfloor}$ and square it (times $b$ if $N$ is odd): $T(N) = T(N/2) + 1 = \Theta(\log N) = \Theta(n)$.
+
+## Towers of Hanoi
+
+Move $n$ disks from the source peg to the destination peg, one disk at a time, never a bigger disk on a smaller one.
+
+**The friends view.** At some point the biggest disk must move. When it does, all the others must be on the spare peg. So: a friend moves the top $n-1$ disks to the spare. I move the big disk. Another friend moves the $n-1$ disks from the spare onto it. "I only move the big disk." Don't ask how your friends do it.
+
+```text
+algorithm Towers(n, source, dest, spare)
+<pre-cond>:  the top n disks are on peg source; any other disks are bigger.
+<post-cond>: those n disks are moved to peg dest, legally.
+begin
+    if (n = 0) return                        % nothing to move
+    Towers(n-1, source, spare, dest)          % friend 1
+    move disk n from source to dest           % me
+    Towers(n-1, spare, dest, source)          % friend 2
+end algorithm
+```
+
+Time: $T(n) = 2T(n-1) + 1 = 4T(n-2) + 3 = \dots = 2^n - 1$ moves. Exponential, as the subtract rule predicts.
+
+## Recursion on trees
+
+**A binary tree is either the empty tree, or a node with a left and a right subtree.** That definition is already recursive, so recursion fits it.
+
+You are one stack frame, given a tree. You look only at the root. You have one friend per subtree.
+
+**The wall around subtrees.** Imagine a wall between you and your boss, and between you and your friends. Only a constant amount of information passes through.
+What you know about the outside world comes only from the precondition (your boss). What you know about your subtrees comes only from the postcondition (your friends). If you need more, change the pre or postcondition, give the same to your friends, and provide it to your boss.
+
+**Base case: the empty tree.** Jeff: "Most programmers don't use the empty tree as a base case. This causes a lot more work." Then test the general code on a generic node, a node with one empty subtree, and a leaf. Usually the same code works for all three.
+
+| Problem | Base case (empty tree) | Combine at the root |
+|---|---|---|
+| Number of nodes | $0$ | $n_\text{left} + n_\text{right} + 1$ |
+| Sum of values | $0$ | $s_\text{left} + s_\text{right} + \text{root}$ |
+| Max value | $-\infty$ | $\max(m_\text{left}, m_\text{right}, \text{root})$ |
+| Height (edges) | $-1$ | $\max(h_\text{left}, h_\text{right}) + 1$ |
+| Number of leaves | $0$, **plus** a leaf returns $1$ | $L_\text{left} + L_\text{right}$ |
+| Evaluate an equation tree | a leaf returns its number | $\text{op}(v_\text{left}, v_\text{right})$ |
+
+The empty-tree values come from "work it out backwards": a single node has height $0 = \max(?, ?) + 1$, so the empty tree has height $-1$. Max starts at $-\infty$ the same way a running sum starts at $0$ and a product at $1$.
+Leaves is the one place you need an extra case: with only the empty-tree base case, a leaf would return $0 + 0 = 0$.
+
+Avoid extra `if` cases. Use `max(a, b, c)` rather than cases for which is bigger.
+
+**Traversals** (pre, in, post order) are the same shape: recurse left, recurse right, and print the root before, between, or after.
+
+**Running time.** One stack frame per node, plus one per empty tree hanging off. Each does $\Theta(1)$ work. So $T(n) = \Theta(n)$. As a recurrence, $T(n) = T(n_\text{left}) + T(n_\text{right}) + c$. Plug in the guess $T(n) = c \cdot n$: $c\,n = c\,n_\text{left} + c\,n_\text{right} + c$, i.e. $n = n_\text{left} + n_\text{right} + 1$, which is true because it counts the nodes.
+Many children: loop over the children. No explicit base case is needed, since a leaf's loop is empty. Time is linear in the number of edges, which is $n - 1$.
+
+### Worked example: is it a binary search tree? (exam style)
+
+This is Jeff's example of changing the postcondition.
+
+**First try.** Empty tree: yes. Otherwise: left is a BST, right is a BST, and $\max(\text{left}) \lt \text{root} \lt \min(\text{right})$. Correct, but computing the max and min is *you* walking into your subtrees. That is $\Theta(n)$ work per frame, so $2T(n/2) + n = \Theta(n \log n)$ when balanced and $T(n-1) + n = \Theta(n^2)$ on a path. Those helpers are not friends.
+
+**Fix: ask your friends for more (extra info from below).**
+
+```text
+algorithm IsBST(tree)
+<pre-cond>:  tree is a binary tree of numbers.
+<post-cond>: returns <ok, min, max> where ok says whether tree is a BST,
+             and min, max are its smallest and largest values
+             (+inf and -inf for the empty tree).        % documented change
+begin
+    if (tree = emptyTree) return (<true, +inf, -inf>)
+    <okL, minL, maxL> = IsBST(leftSub(tree))
+    <okR, minR, maxR> = IsBST(rightSub(tree))
+    r  = rootValue(tree)
+    ok = okL and okR and maxL <= r and r <= minR
+    return (<ok, min(minL, r, minR), max(maxL, r, maxR)>)
+end algorithm
+```
+
+- **Precond ⇒ Precond:** the subtrees of a binary tree are binary trees.
+- **Smaller or Basecase:** size = number of nodes. Each subtree has fewer. Size 0 is the empty tree, the base case.
+- **Postcond ⇒ Postcond:** a tree is a BST iff both subtrees are BSTs and everything on the left is $\le$ root $\le$ everything on the right. The friends' max and min tell us exactly that. The min and max of the tree are the min and max of the three parts.
+- **Base case:** the empty tree is a BST ("every elephant in this room is pink"). With min $= +\infty$ and max $= -\infty$, any root passes the comparisons.
+- **Time:** constant work per frame, so $\Theta(n)$.
+
+(Jeff's second fix passes information from above instead: the precondition gives a range $[\text{min}, \text{max}]$ that every value must lie in. Start with $(-\infty, \infty)$. Give the left friend $[\text{min}, \text{root}]$ and the right friend $[\text{root}, \text{max}]$.)
+
+### Worked example: solving a recurrence (exam style)
+
+"Give and solve the recurrence for finding the $k$th smallest element, assuming a 'random looking' pivot gives at worst a $\frac13$ / $\frac23$ split."
+
+1. One friend gets the side that holds the answer, of size at most $\frac23 n$. I partition in $\Theta(n)$. So $T(n) = 1\cdot T(\tfrac23 n) + \Theta(n)$: $a = 1$, $b = \tfrac32$, $c = 1$.
+2. Top level: $\Theta(n^c) = \Theta(n)$.
+3. Base cases: $n^{\log a/\log b} = n^{\log 1/\log(3/2)} = n^0 = 1$.
+4. Compare: $c = 1 \gt 0$, so the top level dominates. $T(n) = \Theta(n)$.
+
+## Other classics from the slides
+
+- **Derivatives.** An equation is a tree. The derivative of $g/h$ is $(g'h - gh')/(h\cdot h)$: ask friends for $g'$ and $h'$, and you build the new tree. Same for $+$, $\times$. Then **simplify** recursively. (Practice question 4 traces it.)
+- **Pretty print a tree.** One frame prints its tree. It needs to know from its boss whether it is a left or right child, and the string to put at the start of each line. It gives its friends their trees with the same kind of information.
+- **Parsing (context free grammars).** Grammar: an exp is a sum of terms, a term is a product of factors, a factor is an integer or a bracketed exp. `GetExp(s, i)` returns the parse of the longest valid expression starting at index $i$ and the index $j$ where it ends. It calls `GetTerm` repeatedly, which calls `GetFact`, which may call `GetExp` on the inside of brackets. Stack frames correspond to nodes of the parse tree. It only works for **look ahead one** grammars: looking at the next token must decide which rule applies. That makes it linear time.
+- **Recursive images.** If $n = 0$ draw the base picture. Else draw a piece and recursively draw smaller copies with $n - 1$. Hilbert's space-filling curve is one.
+- **Ackermann's function.** A tiny recursive program that grows absurdly fast. Level $k$ applies level $k-1$ to itself $n$ times: $T_k(n) = T_{k-1}(T_k(n-1))$, with $T_0(n) = n + 2$. Then $T_1$ is about $2n$, $T_2$ about $2^n$, $T_3$ a tower of $n$ twos. $T_3(5)$ is already far more than the number of atoms in the universe.
+
+<Callout kind="exam">
+
+The exam question is written. Jeff gives a problem (often on a tree) with a pre and postcondition and asks for a recursive algorithm.
+
+- Write **code in his template**. "You did NOT ask for code so I am explaining it" earns nothing. "We start at the leaf nodes and work up the tree" is not recursion.
+- **Document pre and postconditions**, including every change you make (extra outputs like the number of nodes, extra inputs like a range).
+- Each friend gets a **smaller instance of the same problem** with the **right types**. You save and use what each returns.
+- **Base case** for every sufficiently small instance (the empty tree for binary trees).
+- **Running time**: write the recurrence, then top level vs number of base cases, which dominates, and $T(n)$. On a tree: $\Theta(1)$ per frame means $\Theta(n)$.
+- Jeff gives **0** (worse than the 20% for a blank page) to answers that look iterative, use global variables, or ignore what friends return.
+
+</Callout>
+
+<Callout kind="trap">
+
+- **Micromanaging.** Tracing what your friend's friend's friend does. Don't. Trust the friend.
+- **Expecting too much from a friend.** He solves exactly the postcondition on exactly his subinstance. If you need more (like his number of nodes), change the postcondition and return it yourself too.
+- **Expecting too much from your boss.** You know only your instance. You do not know your boss's instance, or whether you are a left child, unless the precondition says so.
+- **Size and base case don't match.** Recursing on a smaller tree but stopping when $k = 0$. The measure that shrinks must be the one the base case tests.
+- **Global variables** and `++i` style counters. "If you change a local variable, neither your friends nor your boss get that value."
+- **Calling a helper on your subtrees** (like a separate max or height routine). It is your work, not a friend's, and it can blow $\Theta(n)$ up to $\Theta(n^2)$.
+- **Getting the cases backwards:** $\frac{\log a}{\log b} \gt c$ means the **base cases** win, not the top.
+- **Forgetting the extra $\log n$** when $\frac{\log a}{\log b} = c$.
+- **Subtracting instead of dividing** ($n-1$ for two friends) makes it exponential.
+
+</Callout>

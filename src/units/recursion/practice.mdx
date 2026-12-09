@@ -1,0 +1,399 @@
+import { Hint, Solution, Problem } from '../../components/Blocks'
+
+Jeff: "First learn the steps. Then try them on your own. If you get stuck only look at a little of the answer and then try to continue on your own."
+
+<Problem n={1} title="Which of these halt? Choose the size" source="Practice Q1">
+
+There are two meanings of "size". For running time, size is the number of bits, so $\langle n, m \rangle$ has size $\log n + \log m$. For friends, you can give a friend any legal instance that is "smaller" by **some measure of size you design**, and you must solve every sufficiently small instance yourself by the same measure.
+Note $\langle n-1, 2m \rangle$ takes more bits than $\langle n, m \rangle$. Is it still a fair subinstance? Maybe, with a different size.
+
+For each algorithm below (pre: $n$ and $m$ are integers, post: say Hi), decide whether it is designed correctly. If yes, give your measure of size and bound the depth of recursion in terms of $n$ and $m$. If no, show a path down the recursion tree that is infinite.
+
+```text
+Ra(n, m): if (n <= 0)           Print("Hi")  else  Ra(n-1, 2m)
+Rb(n, m): if (n <= 0)           Print("Hi")  else  Rb(n-1, m);   Rb(n, m-1)
+Rc(n, m): if (n <= 0 or m <= 0) Print("Hi")  else  Rc(n-1, m);   Rc(n, m-1)
+Rd(n, m): if (n <= 0 or m <= 0) Print("Hi")  else  Rd(n-1, m+2); Rd(n+1, m-3)
+Re(n, m): if (n <= 0 or m <= 0) Print("Hi")  else  Re(n-4, m+2); Re(n+6, m-3)
+```
+
+<Hint>
+
+The size must shrink for **every** friend, and "size is small" must imply the base case test is true. For Rd, try size $= \alpha n + \beta m$ and pick $\alpha, \beta$ so both friends drop by 1. For Re, follow a mix of first and second friends and see if you come back to $\langle n, m \rangle$.
+
+</Hint>
+
+<Solution>
+
+**(a) Ra: correct.** Someone might complain that $2m$ is not smaller than $m$. But define size $= n$. The friend's size $n - 1$ is smaller, and when the size is $\le 0$ the test $n \le 0$ stops the recursion. Size starts at $n$ and drops by 1 per level, so the depth is at most $n$. Example: $\langle 5, 2 \rangle \to \langle 4, 4 \rangle \to \langle 3, 8 \rangle \to \dots \to \langle 0, 64 \rangle$, then it halts.
+
+**(b) Rb: wrong.** For both friends to be smaller, size would have to be something like $n + m$. But then $\langle 5, -5 \rangle$ is "small" and the algorithm does not halt, since the base case only tests $n$. Infinite path: $\langle n, m \rangle, \langle n, m-1 \rangle, \langle n, m-2 \rangle, \dots, \langle n, 0 \rangle, \langle n, -1 \rangle, \dots$
+
+**(c) Rc: correct.** Size $= n + m$. Each friend's instance is one smaller. If the size is $\le 0$ then $n \le 0$ or $m \le 0$, so it halts. The depth is at most $n + m$.
+
+**(d) Rd: correct.** Size $= 5n + 2m$. First friend: $5(n-1) + 2(m+2) = 5n + 2m - 1$. Second friend: $5(n+1) + 2(m-3) = 5n + 2m - 1$. Both one smaller. If the size is $\le 0$ then $n \le 0$ or $m \le 0$, so it halts. The depth is at most $5n + 2m$.
+
+**(e) Re: wrong.** There is an infinite path. From $\langle n, m \rangle$: first friend $\langle n-4, m+2 \rangle$, his first friend $\langle n-8, m+4 \rangle$, his first friend $\langle n-12, m+6 \rangle$, his second friend $\langle n-6, m+3 \rangle$, his second friend $\langle n, m \rangle$, which is the same as my instance. Repeat forever.
+
+In general, with friends $\langle n - a, m + b \rangle$ and $\langle n + c, m - d \rangle$: if $ad \gt bc$ the program halts, otherwise it does not. (Rd: $1 \cdot 3 \gt 2 \cdot 1$. Re: $4 \cdot 3 = 2 \cdot 6$.)
+
+</Solution>
+
+</Problem>
+
+<Problem n={2} title="Recursive cake cutting" source="Practice Q2">
+
+Recall iterative cake cutting (Section 2.3): $n$ players, each must get a piece of $[0, 1]$ worth at least $1/n$ to them. Players answer `Eval(p, [a, b])` (how much do you value this piece) and `Cut(p, a, v)` (where would you cut starting at $a$ to get value $v$). Now write a **recursive** version that is faster by cutting the problem in half, like moving from insertion sort to merge sort.
+
+(a) Generalize the problem so a friend's subinstance is a legal instance. Keep it natural: the input is just a set of players and a sub-interval of cake (don't pass the original $n$ or the level of recursion). The postcondition says how this subinterval is divided among these players. Assume $n = 2^i$.
+
+(b) Give recursive pseudocode. Big hint: first, each player says where he would cut if he cut the cake in half. Then one of these spots is chosen. Which one, and how do you make two subinstances?
+
+(c) Find the running time.
+
+(d) Formally prove all the steps needed to show this recursive program is correct.
+
+(e) Now $n$ is not a power of 2. How would you change the algorithm? Jeff has two solutions: one changes the recursive algorithm directly, one combines the iterative and recursive algorithms. Give one that works and does not increase the big-oh.
+
+<Hint>
+
+Each player marks his own half point $c_i$ of $[a, b]$. Cut at the **median** mark. Give the left piece to the half of the players whose marks are at or left of it. Why can't you cut at a random mark?
+
+</Hint>
+
+<Solution>
+
+**(a) and (b)**
+
+```text
+algorithm Partition(P, [a, b])
+<pre-cond>:  P is a set of players (for now |P| = 2^i for some integer i).
+             [a, b] is a subinterval of the whole cake [0, 1].
+<post-cond>: returns a partition of [a, b] into |P| disjoint pieces [ai, bi]
+             so that each player pi in P values [ai, bi] at least 1/|P|
+             as much as he values [a, b].
+begin
+    if (|P| = 1) return ("allocate [a, b] to the single player in P")
+    loop i in P
+        vi = Eval(pi, [a, b])
+        ci = Cut(pi, a, vi / 2)            % where pi would cut [a, b] in half
+    end loop
+    cmid = median(ci)
+    Partition P into Pleft and Pright with
+        |Pleft| = |Pright| = |P| / 2
+        for all i in Pleft:  ci <= cmid
+        for all i in Pright: cmid <= ci
+    return (Partition(Pleft, [a, cmid])  union  Partition(Pright, [cmid, b]))
+end algorithm
+```
+
+**(c) Running time.** If you sort the $c_i$ in $n \log n$, then $T(n) = 2T(n/2) + O(n \log n) = O(n \log^2 n)$, too much. But the median can be found in $O(n)$ (the notes give a deterministic algorithm). Then $T(n) = 2T(n/2) + O(n) = O(n \log n)$, just like merge sort.
+
+**(d) Formal proof steps.**
+
+1. *Precond ⇒ Precond.* Each subinstance gets a subinterval of the cake. If $|P|$ is a power of 2 and is split in half, each half is a power of 2. The slightly tricky part is that the split is possible. Sort $P$ by $c_i$. Since $|P|$ is even there is no exact middle player. Let $p_\text{mid}$ be the player just left of the middle, let $P_\text{left}$ be $p_\text{mid}$ and everyone left of him, and $P_\text{right}$ everyone right of him. This construction clearly meets the three conditions.
+2. *Smaller.* Fewer players.
+3. *Postcond ⇒ Postcond.* The friends partition $[a, c_\text{mid}]$ and $[c_\text{mid}, b]$ into $|P_\text{left}|$ and $|P_\text{right}|$ pieces, so we partition $[a, b]$ into $|P|$ disjoint pieces. Take $p_i \in P_\text{left}$. The left friend gives him a piece worth at least $\frac{1}{|P_\text{left}|} = \frac{2}{|P|}$ of $[a, c_\text{mid}]$. Since $c_i \le c_\text{mid}$, he values $[a, c_\text{mid}]$ at least as much as $[a, c_i]$. Since he cut $[a, b]$ in half at $c_i$, $[a, c_i]$ is worth at least $\frac12$ of $[a, b]$. Together: at least $\frac{1}{|P|}$ of $[a, b]$. Right players are symmetric.
+   Splitting at a random $c_i$ would not work: one side gets one player too many, and they would not each get enough.
+4. *Base case.* If $|P| = 1 = 2^0$, giving all of $[a, b]$ to the one player partitions it into 1 piece worth $\frac11$ of $[a, b]$ to him.
+
+**(e) Two fixes.**
+
+- Instead of the half point, each player marks the point of value $\frac{n-1}{2n}$. Split the players so $\frac{n-1}{2}$ recurse on the left and $\frac{n+1}{2}$ on the right. A left player values the left at least $\frac{n-1}{2n}$ and gets at least $1/\frac{n-1}{2}$ of it: $\frac{n-1}{2n} \cdot \frac{2}{n-1} = \frac1n$. A right player values the right at least $\frac{n+1}{2n}$ and gets at least $1/\frac{n+1}{2}$ of it: $\frac1n$.
+- If $n$ is odd, do one step of the iterative algorithm so $n - 1$ players remain. Split them evenly and recurse. That is $O(n)$ for the iterative step plus $O(n)$ to partition: $T(n) = 2T(n/2) + O(n) + O(n) = O(n \log n)$.
+
+</Solution>
+
+</Problem>
+
+<Problem n={3} title="Search a binary search tree" source="Practice Q3">
+
+Develop an algorithm that searches for a key within a binary search tree.
+
+<Hint>
+
+Compare the key with the root. Which single friend can help, and with which subtree? What is the base case?
+
+</Hint>
+
+<Solution>
+
+In a BST, for each node everything in its left subtree is smaller and everything in its right subtree is larger. This recursive algorithm mirrors the iterative one.
+
+```text
+algorithm SearchBST(tree, keyToFind)
+<pre-cond>:  tree is a binary tree whose nodes contain key and data fields.
+             keyToFind is a key.
+<post-cond>: if a node with this key is in the tree, its data is returned.
+begin
+    if (tree = emptyTree) then
+        return ("key not in tree")
+    else if (keyToFind < rootKey(tree)) then
+        return (SearchBST(leftSub(tree), keyToFind))
+    else if (keyToFind = rootKey(tree)) then
+        return (rootData(tree))
+    else if (keyToFind > rootKey(tree)) then
+        return (SearchBST(rightSub(tree), keyToFind))
+    end if
+end algorithm
+```
+
+(Extra note, not in Jeff's answer: one friend per level and constant work per frame, so the time is $O(\text{height})$.)
+
+</Solution>
+
+</Problem>
+
+<Problem n={4} title="Trace Derivative" source="Practice Q4">
+
+Trace the execution of `Derivative` on $f = (x/x)/x$. Draw a tree with a box for each call. In each box write only the function passed in and the derivative returned.
+The equation tree is: $f = A / D$, where $A = B / C$, and $B = x$, $C = x$, $D = x$.
+
+<Hint>
+
+The rule for a quotient is $(g/h)' = \frac{g' h - g h'}{h \cdot h}$. The root's friends are the calls on $A$ and on $D$. The call on $A$ has its own friends on $B$ and $C$. Each $x$ is a base case with derivative 1.
+
+</Hint>
+
+<Solution>
+
+One box per call. Children are the friends.
+
+| Call | In | Out |
+|---|---|---|
+| on $B$ | $B = x$ | $B' = 1$ |
+| on $C$ | $C = x$ | $C' = 1$ |
+| on $A$ (friends $B$, $C$) | $A = B/C$ | $A' = \frac{B' C - B C'}{C \cdot C} = \frac{1 \cdot x - x \cdot 1}{x \cdot x}$ |
+| on $D$ | $D = x$ | $D' = 1$ |
+| on $f$ (friends $A$, $D$) | $f = A/D$ | $f' = \frac{A' D - A D'}{D \cdot D}$ |
+
+Written out, $f' = \dfrac{\frac{1\cdot x - x\cdot 1}{x \cdot x} \cdot x - \frac{x}{x} \cdot 1}{x \cdot x}$, and **simplify** turns it into $f' = \dfrac{-1}{x \cdot x}$.
+
+</Solution>
+
+</Problem>
+
+<Problem n={5} title="Recursive GCD" source="Practice Q5">
+
+Write a recursive program for the GCD of two numbers that mirrors the iterative algorithm. Give its running time.
+
+<Hint>
+
+The iterative algorithm uses $\gcd(a, b) = \gcd(b, a \bmod b)$. Give that pair to a friend. What is the base case? For time, how fast does the number of bits shrink?
+
+</Hint>
+
+<Solution>
+
+The iterative algorithm sets $x = b$, $y = a \bmod b$, notes $\gcd(a, b) = \gcd(x, y)$, and continues on $\langle x, y \rangle$. With a friend it is even easier: give him $\langle x, y \rangle$ and return what he says.
+The iterative algorithm needs to make progress. The recursive one needs the friend's instance to be smaller. Either way $\langle x, y \rangle$ is smaller than $\langle a, b \rangle$. The iterative exit condition and the recursive base case are the same: $b = 0$.
+
+```text
+algorithm GCD(a, b)
+<pre-cond>:  a and b are integers.
+<post-cond>: returns GCD(a, b).
+begin
+    if (b = 0) then
+        return (a)
+    else
+        return (GCD(b, a mod b))
+    end if
+end algorithm
+```
+
+**Recurrence.** One friend, so $a = 1$ (not the $a$, $b$ of the code). The value halves at least every other call, so the size $n$ = number of bits drops by about half a bit per call: $n - \frac12$. That is subtracting, not dividing, so use the bottom chart of the unit 0 steps. I do $f(n) = \Theta(1)$ mod operations.
+
+$$
+T(n) = 1 \cdot T(n - \tfrac12) + \Theta(1).
+$$
+
+With $a = 1$, the table gives $T(n) = \Theta(n \cdot f(n)) = \Theta(n)$. Directly: $T(n) = T(n - \frac12) + 1 = T(n - 2\cdot\frac12) + 2 = \dots = T(n - r\cdot\frac12) + r = T(0) + 2n$.
+
+A theory person would count bit operations instead: each mod costs $f(n) = \Theta(n)$, and then $T(n) = \Theta(n^2)$.
+
+</Solution>
+
+</Problem>
+
+<Problem n={6} title="kth smallest in an array" source="Practice Q6">
+
+Explain the recursive algorithm from class for finding the $k$th smallest element of an array, and its running time.
+
+<Hint>
+
+It is quick sort, but you only need one friend. Compare $k$ with the number of elements on the left of the pivot.
+
+</Hint>
+
+<Solution>
+
+Choose a pivot at random. Split the list into the elements $\le$ the pivot and those $\gt$ it. Let $n_\text{left}$ be the size of the first sublist.
+
+- If $n_\text{left} \ge k$, the $k$th smallest overall is the $k$th smallest of the first sublist. Give a friend the first sublist and $k$.
+- If $n_\text{left} \lt k$, it is the $(k - n_\text{left})$th smallest of the second sublist. Give a friend that sublist and $k - n_\text{left}$.
+
+In a slightly bad but still random-looking case, $T(n) = 1\,T(\tfrac23 n) + \Theta(n)$.
+Number of base cases: $\Theta(n^{\log a/\log b}) = \Theta(n^{\log 1/\log(3/2)}) = \Theta(n^0) = 1$. Work at the top: $\Theta(n^c) = \Theta(n^1)$. Since $1 \gt 0$, the top level dominates: $T(n) = \Theta(n)$.
+
+</Solution>
+
+</Problem>
+
+<Problem n={7} title="kth smallest in a binary search tree" source="Practice Q7">
+
+Same task, but the input is a binary search tree and an integer $k$ (all values smaller than the root are in the left subtree, all larger in the right). Return the $k$th smallest element in the tree. Give the running time.
+
+<Hint>
+
+The root already splits the values like a pivot. To decide where the answer is, you need $n_\text{left}$, the number of nodes on the left. Who knows that? Don't call a separate counting routine. Change the postcondition.
+
+</Hint>
+
+<Solution>
+
+Same idea, but no pivot or partition needed: the root already splits the nodes. Let $n_\text{left}$ be the number of nodes in the left subtree.
+If $k \le n_\text{left}$, ask the left friend with the same $k$. If $k = n_\text{left} + 1$, the answer is the root. If $n_\text{left} + 1 \lt k \le n$, ask the right friend with $k_\text{right} = k - n_\text{left} - 1$.
+
+The problem: we need $n_\text{left}$ first. Calling an extra counting program costs too much. So **change the postcondition**: the left friend also returns his number of nodes. Then we, and the right friend, must return it too. That means both friends must always be called. You might compare $k$ with $n_\text{left}$ as soon as you have it, but you may as well call both friends first. No harm if their $k$ is out of their range. At the end, test whether the answer is on the left, at the root, or on the right. The empty tree: the element is not there, and it has 0 nodes.
+
+```text
+algorithm Smallest(tree, k)
+<pre-cond>:  tree is a binary search tree and k is an integer.
+<post-cond>: outputs the kth smallest element s and the number of elements n.
+             If k is out of range, s = NotPossible.
+begin
+    if (tree = emptyTree) then
+        return (<NotPossible, 0>)
+    else
+        <sl, nl> = Smallest(leftSub(tree), k)
+        % there are nl + 1 nodes before the right subtree
+        <sr, nr> = Smallest(rightSub(tree), k - (nl + 1))
+        n = nl + 1 + nr
+        if (k in [1..nl])            then s = sl
+        elseif (k = nl + 1)          then s = root(tree)
+        elseif (k in [nl + 2..n])    then s = sr
+        else                              s = OutOfRange
+        return (<s, n>)
+    end if
+end algorithm
+```
+
+Jeff's second version only calls right when needed, with a changed postcondition: output the $k$th smallest $s$, and if $k$ is more than the number of nodes, output $s$ = `toobig` together with the number of nodes $n$.
+
+```text
+algorithm Smallest(tree, k)
+<pre-cond>:  tree is a binary search tree and k > 0 is an integer.
+<post-cond>: outputs the kth smallest element s. If k is more than the number
+             of elements, outputs s = toobig and the number of elements n.
+begin
+    if (tree = emptyTree) then return (<toobig, 0>)
+    <sl, nl> = Smallest(leftSub(tree), k)
+    if (sl != toobig) then return (<sl, ?>)
+    % since sl = toobig, nl is the number of nodes in the left subtree
+    if (k = nl + 1) then return (<root(tree), ?>)
+    <sr, nr> = Smallest(rightSub(tree), k - (nl + 1))
+    return (<sr, nl + 1 + nr>)
+end algorithm
+```
+
+(The answer PDF's last line reads `result(<sl, nl + 1 + nr>)`. It must be `sr`: the left friend already said `toobig`, so the answer, or `toobig`, comes from the right.)
+
+**Time:** still $\Theta(n)$, as for every recursive program on a binary tree that recurses on both subtrees and does constant work per stack frame.
+
+</Solution>
+
+</Problem>
+
+<Problem n={8} title="TreeToMatrix" source="Practice Q8">
+
+`TreeToMatrix(tree, M, i, j)` is given a non-empty tree (each node can have many children), a matrix $M$ (passed in and out), and indices $i, j$. It places the tree's data in $M$: the root's data goes in $M(i, j)$. Its children `child(tree, 1)`, ..., `child(tree, nChild(tree))` go one column to the right. The first child goes just right of the root at $M(i, j+1)$. The other children are shifted down to make room for the subtrees of the earlier children.
+Document any extensions to the pre or postconditions. Only commented code is required.
+
+Example: the root is 1, its children are 11, 12, 13, and the child of node 11 named 111 has children 1111 to 1114, and so on. The result:
+
+| i \ j | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| 1 | 1 | 11 | 111 | 1111 |
+| 2 | | | | 1112 |
+| 3 | | | | 1113 |
+| 4 | | | | 1114 |
+| 5 | | | 112 | 1121 |
+| 6 | | | | 1122 |
+| 7 | | | 113 | 1131 |
+| 8 | | | | 1132 |
+| 9 | | | | 1133 |
+| 10 | | 12 | 121 | 1211 |
+| 11 | | | | 1212 |
+| 12 | | | | 1213 |
+| 13 | | | 122 | 1221 |
+| 14 | | | | 1222 |
+| 15 | | 13 | 131 | |
+| 16 | | | 132 | |
+
+<Hint>
+
+The first child's subtree goes at $\langle i, j+1 \rangle$. The second goes at $\langle k, j+1 \rangle$ for some $k$. What decides $k$, and which friend knows it? Make it a well-defined function of the friend's input, then put it in the postcondition.
+
+</Hint>
+
+<Solution>
+
+I put my root at $\langle i, j \rangle$. I trust my first friend to put his tree at $\langle i, j+1 \rangle$. **Trust him. Don't micromanage him.** My second friend must put his tree at $\langle k, j+1 \rangle$ for some $k$, and it is my job to tell him $k$. It depends on the first tree: shift down by the **number of leaves** in the first subtree. Only the first friend knows his tree, so he must tell me. That goes in the postcondition, and I must compute it too.
+
+Don't make the postcondition something vague like "where the next item goes". It must be a well-defined function of the input. And `++i` in the loop over children is global, iterative thinking: it only counts up to the number of children.
+
+```text
+algorithm TreeToMatrix(tree, M, i, j)
+<pre-cond>:  tree is a tree, M a matrix, and i, j are indices into M.
+<post-cond>: the data items of tree are placed in M with the root at M(i, j).
+             Returns the number of leaves of tree, which is the number of
+             rows of M used.                                % the extension
+begin
+    M(i, j) = rootData(tree)
+    if (nChild(tree) = 0) then return (1)        % a leaf uses one row
+    nLeaves = 0
+    loop r = 1 .. nChild(tree)
+        % child r starts below the rows used by children 1..r-1
+        nLeaves += TreeToMatrix(child(tree, r), M, i + nLeaves, j + 1)
+    end loop
+    return (nLeaves)
+end algorithm
+```
+
+</Solution>
+
+</Problem>
+
+<Problem n={9} title="Counting inversions" source="Practice Q9">
+
+Given $n$ distinct numbers $A = \langle a_1, \dots, a_n \rangle$, $a_i$ and $a_j$ are **inverted** if $i \lt j$ but $a_i \gt a_j$. $I(A)$ is the number of inverted pairs. Sorted increasing gives $I(A) = 0$; sorted decreasing gives $\binom{n}{2}$.
+Give a divide and conquer algorithm that finds $I(A)$ in $\Theta(n \log n)$. You can read any $a_i$ in unit time. (Testing all pairs is $\Theta(n^2)$.)
+Hint from Jeff: modify merge sort to also compute $I(A)$. The work in each stack frame needs an iterative algorithm. Describe it with loop invariants.
+
+<Hint>
+
+Return both the sorted array and the count. Inversions are within the first half, within the second half, or across. Count the across ones while merging: when the bigger element comes from the first half, how many elements of the second half does it beat?
+
+</Hint>
+
+<Solution>
+
+**Recursive part.** The algorithm is given $A$ and returns $\langle S, I \rangle$, where $S$ is $A$ sorted and $I = I(A)$. If $A$ has at least 2 elements, cut it into halves $A_1$ and $A_2$ and recurse on both, getting $\langle S_1, I_1 \rangle$ and $\langle S_2, I_2 \rangle$. Then call an iterative algorithm that takes the sorted $S_1$, $S_2$ and returns $\langle S, I_{\langle 1,2 \rangle} \rangle$, where $S = \text{merge}(S_1, S_2)$ and $I_{\langle 1,2 \rangle} = I(S_1 + S_2)$, the inversions in $S_1$ followed by $S_2$. Output $\langle S, I_1 + I_2 + I_{\langle 1,2 \rangle} \rangle$.
+Time: $T(n) = 2T(n/2) + \Theta(n) = \Theta(n \log n)$, as in merge sort.
+
+**Iterative part (one stack frame's work).** Keep three sorted arrays $S_1'$, $S_2'$, $S'$ and an integer $I'$.
+
+- *Loop invariant 1:* $\text{merge}(S_1', S_2') + S'$ is the merged array $S = \text{merge}(S_1, S_2)$ we must output.
+- *Loop invariant 2:* $I(S_1' + S_2') + I'$ is the number $I_{\langle 1,2 \rangle} = I(S_1 + S_2)$ we must output.
+- *Establish:* $S_1' = S_1$, $S_2' = S_2$, $S' = \emptyset$, $I' = 0$.
+- *Step,* comparing the last element of $S_1'$ with the last element of $S_2'$:
+  - If the last of $S_1'$ is bigger: since $S_2'$ is sorted, it is bigger than every element of $S_2'$. As in normal merging, move it from the end of $S_1'$ to the front of $S'$. This keeps invariant 1. It made one inversion with each element of $S_2'$, so add $|S_2'|$ to $I'$. This keeps invariant 2.
+  - Otherwise the last of $S_2'$ is at least every element of $S_1'$. Move it from the end of $S_2'$ to the front of $S'$. It makes no inversions with $S_1'$, so $I'$ is unchanged.
+- *Exit:* when $S_1'$ or $S_2'$ is empty. This happens because their total length drops by one each iteration.
+- *Post:* say $S_1'$ is empty (the other case is the same). Then $\text{merge}(S_1', S_2') = S_2'$, so invariant 1 gives output $S = S_2' + S'$. With $S_1'$ empty and $S_2'$ sorted, $I(S_1' + S_2') = 0$, so invariant 2 gives output $I_{\langle 1,2 \rangle} = I'$.
+
+(The answer PDF says "greater than all elements in $S_2$" and "add $|S_2|$". It means what is left of $S_2$, that is $S_2'$: the elements already moved to $S'$ are bigger.)
+
+</Solution>
+
+</Problem>

@@ -1,0 +1,810 @@
+import { Problem, Hint, Solution, Callout } from '../../components/Blocks'
+
+Jeff: "First learn the steps. Then try them on your own. If you get stuck, only look at a little of the answer and then try to continue on your own."
+
+<Problem n={1} title="Tiling a chess board" source="Practice Q1">
+
+You have a $2n \times 2n$ chess board and tiles that each cover two adjacent squares.
+Prove you cannot place non-overlapping tiles that cover every square except the top-left and bottom-right corners.
+Give a loop invariant general enough to work for **any** algorithm that places tiles.
+
+<Hint>
+
+Chess boards colour the squares black and white. What colour are the two corners? What does one tile always cover?
+
+</Hint>
+
+<Solution>
+
+**Precondition.** The board is empty.
+**Postcondition.** Everything except the two corner squares (both white) is covered.
+
+**Define Loop Invariant.** The number of black squares covered equals the number of white squares covered.
+
+**Establishing the Loop Invariant.** By $\langle\text{pre-cond}\rangle$, zero white and zero black squares are covered, so the numbers are equal.
+
+**Step.** Place a tile. It covers one white and one black square.
+
+**Maintaining the Loop Invariant.** By $\langle\text{LI}'\rangle$ the numbers of white and black squares covered were equal. The step covers one more of each. Hence they are still equal.
+
+**Exit.** Whenever you like.
+
+**Ending: the postcondition is never met.** Show $\langle\text{LI}\rangle \Rightarrow \neg\langle\text{post-cond}\rangle$ by the contrapositive $\langle\text{post-cond}\rangle \Rightarrow \neg\langle\text{LI}\rangle$. If the postcondition holds, everything except two white squares is covered. The board has equally many black and white squares, so two more blacks than whites are covered. The LI is false.
+
+</Solution>
+
+</Problem>
+
+<Problem n={2} title="Longest contiguous increasing subsequence (LCIS)" source="Practice Q2">
+
+Input: $A[1..n]$ of integers. Find a longest contiguous $A[k_1..k_2]$ whose elements are strictly increasing. Example: for $[5, 3, 1, 3, 7, 7, 9, 8]$ the answer is $[1, 3, 7]$.
+
+(a) Give a tight lower bound on the running time and prove it.
+(b) Give a loop invariant, measure of progress and exit condition. No explanations needed.
+(c) Give concise pseudocode `LCIS(A, n)` returning $k_1, k_2$ that uses them. Assume $n \ge 1$.
+(d) Argue informally how your code maintains the loop invariant.
+(e) What are the other key steps in proving it correct? Give a concise proof for each.
+
+<Hint>
+
+(a) Could an algorithm skip reading one element? (b) "More of the input": what do you need to know about $A[1..i]$ to handle $A[i+1]$ without rereading? The best block so far is not enough.
+
+</Hint>
+
+<Solution>
+
+**(a)** $\Omega(n)$, because the input must be read. Take any algorithm and give it all zeros. If it does not read some integer, change that one to 1 (or to $-1$ if it is the first). The algorithm answers the same in both cases, but the longest has length 1 in the first and 2 in the second. So it is wrong on one of them. $O(n)$ is achieved below, so the bound is tight.
+
+**(b)** LI: $A[k_1..k_2]$ is an LCIS of $A[1..i]$, **and** $A[p..i]$ is the longest contiguous increasing block of $A[1..i]$ that ends at $i$.
+The first part is more of the input: pretending $A[1..i]$ is the whole input, we have the solution. Most people missed the second part, but you need it to maintain the LI.
+Measure of progress: the number $i$ of elements read. ("i increases" is progress, not a measure.)
+Exit: $i = n$.
+
+**(c)** (Jeff's posted code has typos: `q` should be `i`, and an extra `end if`. This is the fixed version.)
+
+```
+LCIS(A, n)
+  pre:  A[1..n] is an array of integers
+  post: A[k1..k2] is an LCIS of A[1..n]
+  k1 = k2 = p = i = 1
+  loop
+    LI: A[k1..k2] is an LCIS of A[1..i] and
+        A[p..i] is the longest increasing block of A[1..i] ending at i
+    exit when i = n
+    i = i + 1
+    if A[i-1] >= A[i] then
+      p = i
+    end if
+    if (i - p) > (k2 - k1) then
+      k1 = p
+      k2 = i
+    end if
+  end loop
+  return k1, k2
+```
+
+**(d)** Suppose at the top $A[k_1'..k_2']$ is an LCIS of $A[1..i']$ and $A[p'..i']$ is the longest increasing block ending at $i'$.
+The first `if` either extends the current block from $A[p'..i']$ to $A[p'..i'+1]$ (when $A[i'+1] \gt A[i']$), or restarts it as just $A[i'+1]$. Either way $A[p''..i'']$ is the longest increasing block ending at $i''$.
+The second `if` replaces the best block by the current one when the current one is now longer. Either way $A[k_1''..k_2'']$ is an LCIS of $A[1..i'']$.
+
+**(e)**
+*Establishing.* Initially $k_1 = k_2 = p = i = 1$. $A[1]$ is an LCIS of $A[1]$, and the longest block of $A[1]$ ending at 1. Both trivially true.
+*Making progress.* $i$ goes up by 1 each iteration; we exit when $i = n$.
+*Obtaining the postcondition.* When $i = n$, the first part of the LI says $A[k_1..k_2]$ is an LCIS of $A[1..n]$.
+
+</Solution>
+
+</Problem>
+
+<Problem n={3} title="d + 1 colouring" source="Practice Q3">
+
+Given an undirected graph where every node has at most $d$ neighbours, colour each node with one of $d + 1$ colours so that the two ends of every edge get different colours. Give all the steps done in class.
+
+<Hint>
+
+Don't think too hard. Just colour the nodes. The LI only says you have not gone wrong yet.
+
+</Hint>
+
+<Solution>
+
+**Loop Invariant.** After colouring $i$ nodes, no edge has both its ends coloured the same.
+
+**Establishing.** Initially $i = 0$ nodes are coloured, so the LI is trivially true.
+
+**Step.** Grab any uncoloured node $v$. It has at most $d$ neighbours, so at most $d$ different colours are used by its coloured neighbours. Colour $v$ with one of the other colours from the $d + 1$.
+
+**Maintaining.** By $\langle\text{LI}'\rangle$ we had $i$ nodes coloured with no edge whose two ends have the same colour. The step colours the $(i+1)$st node differently from all its neighbours. So the LI holds with $i + 1$ nodes.
+
+**Measure of progress and time.** The number of coloured nodes. Each of the $n$ iterations takes $O(d)$ time, $O(dn)$ total.
+
+**Obtaining the postcondition.** By the exit condition $i = n$. By the LI all nodes are coloured with no edge whose ends match. That is the postcondition.
+
+</Solution>
+
+</Problem>
+
+<Problem n={4} title="Iterative cake cutting" source="Practice Q4 (answer in slides)">
+
+The cake is the interval $[0, 1]$. Each player values subintervals differently, but values the whole cake at 1.
+You may ask two queries: $v = \text{Eval}(p, [a,b])$ (how much player $p$ values $[a,b]$) and $b = \text{Cut}(p, a, v)$ (the shortest $[a,b]$ starting at $a$ that $p$ values at $v$).
+For two players: $p_1$ cuts where he thinks half is, $p_2$ picks the half he likes.
+
+Solve it for $n$ players. $\langle\text{pre}\rangle$: $P$ is a set of $n$ players, each valuing $[0,1]$ at least 1. $\langle\text{post}\rangle$: a partition of $[0,1]$ into $n$ disjoint pieces $[a_i, b_i]$ with player $p_i$ valuing $[a_i, b_i]$ at least $\frac1n$.
+
+(a) Can you cut off $n$ pieces each of size strictly more than $\frac1n$ and have cake left over? Can each player get a disjoint piece worth much more than $\frac1n$ **to him**, with cake left over?
+
+(b) Give all the required steps. First-iteration hint: each player says where he would cut to get the first $\frac1n$; the player who wants the least cake gets $[0, c_{i_{\min}}]$.
+Second hint: your LI should say (i) how the cake has been cut so far, (ii) who has been given cake and how they feel about it, (iii) how the remaining players feel about the remaining cake.
+
+```
+loop i in P
+  c_i = Cut(p_i, 0, 1/n)
+end loop
+i_min = the i in P that minimizes c_i
+[a_imin, b_imin] = [0, c_imin]
+```
+
+<Hint>
+
+(b) Combine a more of the output LI (the first $|Q|$ players are served) with a Fairy God Mother LI (the remaining players think the remaining cake is worth enough).
+
+</Hint>
+
+<Solution>
+
+**(a)** The first is impossible: $n$ pieces of size more than $\frac1n$ add up to more than 1. The second is possible. If player $p_i$ values $[\frac{i-1}{2n}, \frac{i}{2n}]$ at $\frac12$, give him exactly that piece. The pieces are disjoint, each is worth $\frac12 \gg \frac1n$ to its owner, and $[\frac12, 1]$ is left over.
+
+**(b) Define Loop Invariant.**
+*More of the output:* there is a set $Q$ of players that have been served. The beginning $[0, a]$ of the cake has been partitioned into $|Q|$ disjoint pieces, and each $p_i \in Q$ got a piece $[a_i, b_i]$ worth at least $\frac1n$ to him.
+*Fairy God Mother:* the remaining $[a, 1]$ is worth at least $\frac{n - |Q|}{n}$ to each remaining player in $P - Q$.
+
+**Establishing the Loop Invariant.** With $a = 0$ and $Q = \emptyset$, the empty beginning $[0,0]$ is partitioned into 0 pieces for 0 players. All of $[0,1]$ remains, and by the precondition each player values it at least $\frac{n - 0}{n} = 1$.
+
+**Step** (the whole code):
+
+```
+Partition(P)
+  a = 0; Q = {}
+  loop
+    LI: as above
+    exit when |Q| = n
+    loop i in P - Q
+      c_i = Cut(p_i, a, 1/n)
+    end loop
+    i_min = the i in P - Q that minimizes c_i
+    [a_imin, b_imin] = [a, c_imin]
+    a = c_imin
+    Q = Q + i_min
+  end loop
+  return all pieces [a_i, b_i]
+```
+
+**Maintaining the Loop Invariant.** Let $a', Q'$ be the values at the top and $a'', Q''$ after. By the code $a'' = c_{i_{\min}}$ and $Q'' = Q' + i_{\min}$.
+(i) By $\langle\text{LI}'\rangle$, $[0, a']$ is split into $|Q'|$ disjoint pieces. We cut off $[a', a'']$, so $[0, a'']$ is split into $|Q'| + 1 = |Q''|$ pieces.
+(ii) By $\langle\text{LI}'\rangle$ each player in $Q'$ has a piece worth at least $\frac1n$ to him. The new player $i_{\min}$ gets $[a', c_{i_{\min}}]$, which he marked as worth $\frac1n$.
+(iii) Take a remaining player $p_i \in P - Q''$. He values $[a', c_i]$ at $\frac1n$. The piece cut off, $[a', c_{i_{\min}}]$, is no bigger because $c_{i_{\min}} \le c_i$, so he values it at most $\frac1n$. By $\langle\text{LI}'\rangle$ he values $[a', 1]$ at least $\frac{n - |Q'|}{n}$. So he values $[a'', 1]$ at least $\frac{n - |Q'|}{n} - \frac1n = \frac{n - |Q''|}{n}$.
+
+**Exit.** When every player has a piece: $|Q| = n$.
+
+**Obtaining the Postcondition.** By the exit condition $|Q| = n$. By the LI, $[0, a]$ is split into $n$ disjoint pieces and every player in $Q = P$ has a piece worth at least $\frac1n$ to him. There may be cake left over, but the postcondition holds.
+
+**Measure of Progress and Running Time.** The number of pieces allocated goes up by 1 each iteration, and only $n$ are needed. Iteration $i$ makes $n - i$ Cut queries, for $O(n^2)$ total.
+
+</Solution>
+
+</Problem>
+
+<Problem n={5} title="Row-column sort stability" source="Practice Q5">
+
+$\langle\text{pre}\rangle$: matrix $M$ has each row sorted (non-decreasing). Action: sort each column independently. $\langle\text{post}\rangle$: each row is still sorted.
+
+It is enough to look at two arbitrary columns $x$ and $y$ (index of $x$ less than index of $y$). Use this equivalent algorithm for sorting column $y$:
+(a) Rearrange whole rows so column $x$ is sorted ($x_1 \le x_2 \le \dots \le x_n$).
+(b) Sort column $y$ with bubble sort.
+
+Prove that "every row is sorted" stays true throughout the bubble sort on column $y$. Consider one swap of adjacent out-of-order values $y_1$ (row $i$) and $y_2$ (row $i+1$).
+
+<Hint>
+
+Write the three inequalities you know before the swap: from column $x$ being sorted, from the LI, and from why bubble sort swaps. Then use transitivity.
+
+</Hint>
+
+<Solution>
+
+**Establishing.** Before the sort, rows are sorted by the precondition. Rearranging whole rows by column $x$ moves each row as a unit, so each row stays sorted.
+
+**Maintaining.** Assume every row is sorted before a swap. The two rows are:
+
+| | col $x$ | col $y$ |
+|---|---|---|
+| Row $i$ | $x_1$ | $y_1$ |
+| Row $i+1$ | $x_2$ | $y_2$ |
+
+We know $x_1 \le x_2$ (rows sorted by column $x$), $x_1 \le y_1$ and $x_2 \le y_2$ (LI), and $y_2 \lt y_1$ (why bubble sort swaps).
+After the swap row $i$ is $x_1, y_2$ and row $i+1$ is $x_2, y_1$.
+Row $i$: $x_1 \le x_2 \le y_2$, so $x_1 \le y_2$.
+Row $i+1$: $x_2 \le y_2 \lt y_1$, so $x_2 \le y_1$.
+
+**Conclusion.** Each swap keeps both rows sorted. Bubble sort is only such swaps, so the LI holds until it ends, and every row is sorted after sorting column $y$.
+
+</Solution>
+
+</Problem>
+
+<Problem n={6} title="Sorted matrix search" source="Practice Q6 (answer in slides)">
+
+Input: a number $x$ and an $n \times m$ matrix $A$ where every row is sorted left to right and every column top to bottom. Decide whether $x$ appears. Design and analyze an iterative algorithm that examines as few entries as possible. (Careful if you think plain binary search works.)
+
+<Hint>
+
+Start at a corner where one comparison rules out a whole row or a whole column. Which corner has "everything left is smaller, everything below is bigger"?
+
+</Hint>
+
+<Solution>
+
+Binary search in $O(\log(nm))$ is impossible (see the lower bound question later). Binary searching each row is $O(n \log m)$, too slow. It can be done with $n + m - 1$ entries.
+
+The values grow from $A[1,1]$ to $A[n,m]$, so the boundary between values $\le x$ and values $\gt x$ is a monotone path from $A[1,m]$ to $A[n,1]$. Trace it starting at the top-right corner $A[1,m]$.
+
+**Loop Invariant.** At $A[i,j]$, we have stored the best answer among all entries outside the sub-rectangle $A[i..n, 1..j]$. (Narrowing the search space.)
+
+**Establishing.** At $[i,j] = [1,m]$ nothing is excluded, so it is true.
+
+**Step and Maintaining.** Compare $A[i,j]$ with $x$; if it is a better answer, store it.
+If $A[i,j] \le x$, everything in row $A[i, 1..j]$ is $\le A[i,j]$, so they are no better. We now have the best from outside $A[i+1..n, 1..j]$. Set $i = i + 1$.
+If $A[i,j] \gt x$, it is too big, and so is everything below it in column $A[i..n, j]$. We have the best from outside $A[i..n, 1..j-1]$. Set $j = j - 1$.
+
+**Exit.** $i \gt n$ or $j \lt 1$.
+
+**Obtaining the Postcondition.** The sub-rectangle is empty, so the best from outside it is the best overall.
+
+**Measure of Progress.** $(n - i + 1) + j - 1$. It starts at $n + m - 1$ and drops by 1 each iteration, so at most $n + m - 1$ entries are examined.
+
+</Solution>
+
+</Problem>
+
+<Problem n={7} title="Connected components" source="Practice Q7 (answer in slides)">
+
+The input is a matrix $I$ of black and white pixels, read from a tape row by row (`loop y = 1..h`, `loop x = 1..w`). A pixel is connected to its left, right, up and down neighbours. Output `Names` where `Names(x,y) = 0` for white and `= i` if the pixel is in the component named $i$. Components can be spirals, have holes, or look like a comb whose teeth only join at the handle at the bottom.
+
+(a) Give the classic more of the input LI algorithm. Ignore running time.
+(b) Now output only the number of components, but with very little memory: you cannot store all pixels, and there may be $\Theta(\text{pixels})$ components. How little memory do you need?
+(c) Now you also have a few tapes (read forwards, read backwards, or append; no editing). Use few passes and little fast memory to write the full `Names` to a tape. Give the LI for each pass.
+
+<Hint>
+
+(a) A new black pixel only touches two pixels read before it: left and above. What if both are black but have different names? (b) Which rows do you actually look at? (c) Instead of renaming on the tape, write down the renaming instructions and fix things in a second pass, read backwards.
+
+</Hint>
+
+<Solution>
+
+**(a)** LI: pretending the image is only the part read so far, its components are correctly named. Read the next pixel. White is easy. If it is black, look at $I(x-1, y)$ (left) and $I(x, y-1)$ (above).
+Both white: it is a new component with a fresh name.
+Only one black, or both black with the same name: it joins that component.
+Both black with different names $i$ and $i'$: the new pixel merges them. Rename every $i'$ to $i$.
+
+```
+maxName = numberOfComponents = 0
+loop y = 1..h
+  loop x = 1..w
+    LI: more of the input
+    if I(x,y) = white
+      Names(x,y) = 0
+    else if Names(x,y-1) = 0 and Names(x-1,y) = 0
+      maxName++; numberOfComponents++
+      Names(x,y) = maxName
+    else if Names(x,y-1) = 0 or Names(x-1,y) = 0 or Names(x,y-1) = Names(x-1,y)
+      Names(x,y) = the nonzero one
+    else
+      i = Names(x,y-1); i' = Names(x-1,y)
+      Names(x,y) = i
+      replace every i' in Names with i
+      numberOfComponents--
+  end loop
+end loop
+```
+
+**(b)** $\Theta(w)$ memory. Same algorithm, but keep only the last two rows of `Names`. The counter `numberOfComponents` is already in the code.
+
+**(c)** Two passes, two intermediate tapes, $\Theta(w)$ fast memory.
+*Pass 1* runs (b). When a row leaves fast memory, it is written to tape `NamesFirstTry`. Renamings do not reach the tape, so each time the algorithm renames $i'$ to $i$ it appends the instruction $\langle i' \Leftarrow i\rangle$ to tape `Instructions`.
+LI for pass 1: fast memory is exactly what (b) would have, and following all the instructions on `Instructions` would turn `NamesFirstTry` into the `Names` of (a). Also, $\langle i' \Leftarrow i\rangle$ appears at the spot corresponding to the last place $i'$ appears in `NamesFirstTry`, so reading both tapes backwards, you always have the instructions you need.
+*Pass 2* reads both tapes backwards. LI: the part of `NamesFirstTry` seen so far is correctly converted and written (backwards) to the output tape, and fast memory holds the instructions needed for the next pixel. Step: read the next pixel and any new instructions, convert the pixel, write it.
+Memory stays small: once name $i'$ does not appear in a row of `NamesFirstTry`, it never appears earlier, so its instruction can be dropped. At most $w$ instructions are kept.
+
+</Solution>
+
+</Problem>
+
+<Problem n={8} title="Hamiltonian path in a tournament" source="Practice Q8 (answer in videos)">
+
+A tournament is a complete graph with every edge given a direction: for each $u, v$ exactly one of $\langle u,v\rangle$ or $\langle v,u\rangle$ is an edge. Find a Hamiltonian path (visits every node exactly once) in any tournament. The algorithm itself proves every tournament has one.
+
+<Hint>
+
+More of the output gets stuck. Try more of the input: pretend the first $i$ nodes are the whole graph, then insert node $i+1$ somewhere into the path, like insertion sort.
+
+</Hint>
+
+<Solution>
+
+**More of the output fails.** "I have the first $i$ nodes of the final path" can get stuck when the last node has no edge to an unvisited node. Backtracking fixes this but tends to take exponential time.
+
+**More of the input.** Number the nodes $1..n$ arbitrarily.
+LI: I have a Hamiltonian path $u_1, \dots, u_i$ through the sub-graph on the first $i$ nodes.
+Step: insert $v_{i+1}$ into the path, like insertion sort. Cases:
+(a) If $\langle v_{i+1}, u_1\rangle$ is an edge, the new path is $v_{i+1}, u_1, \dots, u_i$.
+(b) If $\langle u_i, v_{i+1}\rangle$ is an edge, the new path is $u_1, \dots, u_i, v_{i+1}$.
+(c) Otherwise, because it is a tournament, $\langle u_1, v_{i+1}\rangle$ and $\langle v_{i+1}, u_i\rangle$ are edges. Colour $u_j$ red if $\langle u_j, v_{i+1}\rangle$ is an edge and blue if $\langle v_{i+1}, u_j\rangle$ is. $u_1$ is red and $u_i$ is blue, so somewhere $u_j$ is red and $u_{j+1}$ is blue. Then $u_1, \dots, u_j, v_{i+1}, u_{j+1}, \dots, u_i$ is a path.
+
+Establishing: $i = 0$ (or $i = 1$, a single node). Ending: when $i = n$ the path visits every node.
+
+</Solution>
+
+</Problem>
+
+<Problem n={9} title="Euler tour" source="Practice Q9 (answer in videos)">
+
+An Euler tour of an undirected graph is a cycle using every edge exactly once. A graph has one iff it is connected and every degree is even. Given such a graph, find one.
+
+<Hint>
+
+Walk blindly (greedy). When can you get stuck? If you get back to the start with edges left, where can you restart from?
+
+</Hint>
+
+<Solution>
+
+**More of the output.** LI: after $i$ steps I have a path through $i$ different edges from some node $s$ to some node $v$.
+
+**Making progress.** If $s \ne v$, the end node $v$ touches an odd number of path edges (the last edge, plus one out for every one in). Since $v$ has even degree, it has an unused edge. Follow it. This maintains the LI and makes progress. You can only get stuck when $s = v$; then close it into a cycle.
+
+**Ending.** If the cycle covers every edge, you are done.
+
+**Getting unstuck.** Otherwise find a node $u$ on the cycle with an edge not on the cycle. Make $u$ the new $s$: break the cycle at $u$ to get a path from $u$ to $u$, and extend it along the unused edge. LI maintained, progress made.
+
+**$u$ exists.** Some edge $e$ is unused. The graph is connected, so there is a path from $e$ to our cycle. The node $u$ where it meets the cycle has an edge not on the cycle (the last edge of that connecting path).
+
+**Extended LI.** To avoid searching for $u$, also remember some node $u$ on the path (other than $s, v$) that touches an unused edge. Jeff: apart from this detail, it feels like more of the input.
+
+</Solution>
+
+</Problem>
+
+<Problem n={10} title="Pointers: and the last shall be first" source="Practice Q10 (answer in slides)">
+
+A: **Precondition.** A circular linked list of $n$ nodes (fields `info`, `next`). `last` points at the last node, whose `next` is the first. You cannot use the values $1..6$ in the figure in your code.
+B: **Postcondition.** Same nodes and circle, but every pointer now points at the previous node (clockwise becomes counter-clockwise). `last` points at the same node, which has become first.
+
+Give, as pictures (with $n = 6$):
+C: the LI after $t = 2$ iterations (nodes 1 and 2 are fixed; you may need extra pointers with good names),
+D: the LI after $t + 1 = 3$ iterations,
+E: the code from C to D,
+F: the LI after 0 iterations (as close to A as possible),
+G: the code from A to F,
+H: the LI after $n$ iterations (as close to B as possible),
+I: the exit condition (you don't know $n$ and don't count $t$; don't exit at D),
+J: the code from H to B,
+K: the complete code.
+
+<Hint>
+
+Use two pointers: `done` (the last node whose pointer is already reversed) and `todo` (the next node to fix). Each step fixes `todo.next`, but save the old `todo.next` first.
+
+</Hint>
+
+<Solution>
+
+**C (LI after $t$ iterations).** Nodes $1..t$ point backwards: node 1 points at `last` (node 6), node 2 points at node 1. `done` points at node $t$ (the last fixed node). `todo` points at node $t + 1$, whose `next` still points forward to node $t + 2$.
+
+**D.** Same with $t + 1$: node 3 is now reversed, `done` is node 3 and `todo` is node 4.
+
+**E (code C to D).**
+
+```
+Node temp = todo.next;
+todo.next = done;
+done = todo;
+todo = temp;
+```
+
+**F (LI after 0 iterations).** No node is fixed. `done = last` and `todo = last.next` (node 1). Note the picture alone does not differ from A, which is fine.
+
+**G (code A to F).**
+
+```
+Node done = last;
+Node todo = last.next;
+```
+
+**H (LI after $n$ iterations).** All nodes are reversed. `done` is back at `last` and `todo` is at node 1.
+
+**I (exit condition).** In H, `todo` is node 1 and node 1 already points back at `done` (node 6). At every earlier state, `todo.next` still points forward, away from `done`. So exit when `todo.next == done`.
+`done == last` is true in H, but Jeff notes it "does not differentiate from F" (it is also true at the start), so it cannot be tested at the top of the loop.
+
+**J (code H to B).** Nothing to do except return, which deallocates `done` and `todo`.
+
+**K (complete code).**
+
+```
+void ReverseCycle(Node last) {
+  Node done = last;
+  Node todo = last.next;
+  while (todo.next != done) {
+    Node temp = todo.next;
+    todo.next = done;
+    done = todo;
+    todo = temp;
+  }
+}
+```
+
+Note: the figure in the answer key reads `while (todo.next != last)`. I traced it for $n = 6$: it exits when `todo` is node 5 (because node 5 still points at node 6 = `last`), so nodes 5 and 6 are never reversed. That is exactly the "drop out at state D" trap the question warns about. `todo.next != done` works for every $n \ge 1$ (checked by simulation for $n = 1..7$).
+
+</Solution>
+
+</Problem>
+
+<Problem n={11} title="The lake monster" source="Practice Q11 (answer in slides)">
+
+You are in the middle of a lake of radius 1, swim at speed 1 and run infinitely fast on land. A smart monster on the shore runs at speed 4 and cannot swim. Reach the shore at a spot where the monster isn't. Swimming straight takes time 1, and in that time he runs the $\pi \lt 4$ needed to meet you.
+Maintain the most obvious loop invariant while increasing the most obvious measure of progress for as long as possible, then swim for it.
+
+<Hint>
+
+The most comfortable place to be, relative to the monster, is as far from him as possible: directly opposite. How far from the center can you be and still circle as fast as he does?
+
+</Hint>
+
+<Solution>
+
+**Define Loop Invariant.** You are diametrically opposite the monster: the line from him to you goes through the center. This is Fairy God Mother: as comfortable as you can be given the progress made.
+
+**Establishing.** At the center the LI is trivially true.
+
+**Maintaining.** If he runs clockwise, swim counter-clockwise to stay opposite; if he switches, you switch. At radius $r$ your circle is $r$ times his, so you can keep up as long as $r \le \frac14$, even though he is 4 times faster.
+
+**Making progress.** Measure of progress: your distance $r$ from the center. Moving to stay opposite is parallel to the shore and makes no progress. But if $r \lt \frac14$ you have speed to spare, so use it to swim outward.
+
+**Step.** Combine the circling and the outward swim into one vector: you spiral outward. The spiral direction changes whenever the monster changes direction.
+
+**Exit.** Panic exit: when you can no longer maintain the LI, $r \ge \frac14$.
+
+**Ensuring that you exit.** The rules say progress must be at least a fixed amount each step (steps of $\frac12, \frac14, \frac18, \dots$ never arrive). So exit at $r \ge \frac14 - \epsilon$; while $r \lt \frac14 - \epsilon$ you gain $O(\epsilon)$ each time unit.
+
+**Obtaining the Postcondition.** By the exit condition $r \approx \frac14$. By the LI the monster is opposite you. Swim straight for shore: about $\frac34$ of a time unit, in which he runs 3. He needs $\pi \gt 3$. You reach shore and run.
+
+**A wrong answer Jeff marked.** LI "you've been swimming to the shore with your head pointed away from the monster". This describes what you have been doing, not where you are relative to the monster. "Swim away from the monster" can swim you away from shore (no progress, maybe circles forever), and exit "distance to shore is zero" might never happen. Even if you reach shore, the LI says nothing about where the monster is: he could be right beside you.
+
+</Solution>
+
+</Problem>
+
+<Problem n={12} title="Three in a row on an infinite line" source="Practice Q12">
+
+An infinite line of squares. Each round your opponent places a white, then you place a black. Three in a row wins. Your goal is to stop him. A game that goes forever is a tie.
+Maintain these LIs (after we have each played the same number of times):
+(a) every contiguous block of whites has a black on its left end;
+(b) every block of two or more whites also has a black on its right end;
+(c) there are no blocks of three or more whites.
+The exit condition is that someone has won. The postcondition is that you win.
+
+He just placed a white. Group the cases:
+- a blank to its left / a black to its left;
+- a white to its left and a blank to its right / a white to its left and a black to its right;
+- a white on both sides.
+
+For each of the five cases say where you place your black, and for each of the three groups prove all three LIs are maintained. Then prove the game is a tie or you win. Can you guarantee a win if you go first?
+
+<Hint>
+
+Use (a) a lot: at the start of his turn, every white block already has a black on its left. What does that say about the "white on both sides" case?
+
+</Hint>
+
+<Solution>
+
+**Establishing.** The board is empty. "Every elephant in the room is pink" is true when there are no elephants, so (a) and (b) hold. (c) clearly holds.
+
+**Responding Move and Maintaining.**
+
+*Blank to the left: go there. Black to the left: go somewhere else, trying to win.*
+We made sure this block has a black on its left, so (a) holds. There is no white to his left, so he did not extend a block to the right. He did not extend one to the left either, because by (a) every block already had a black on its left end. So no block got longer, and (b) and (c) hold.
+
+*White to the left and blank to the right: go in the blank. White to the left and black to the right: go somewhere else.*
+By (a) the block already had a black on its left, so (a) holds. We made sure it has a black on its right, so (b) holds. He could not have lengthened a block of two or more, since by (b) it already had blacks on both ends. So (c) holds.
+
+*White on both sides: impossible.*
+By (a), at the start of his turn there is never a blank directly left of a white (the left end of the right-hand block). So there was no such blank for him to use.
+
+**Obtaining the Postcondition.** By (c) the opponent has not won. By the exit condition someone has won. So it is you.
+
+**Tie or win.** There is no measure of progress, because the game likely goes on forever. But if it ever exits, you win.
+
+**Going first.** The same argument shows there is no strategy that guarantees a win, even if you go first (the opponent can play this same defence).
+
+</Solution>
+
+</Problem>
+
+<Problem n={13} title="n in a row on an infinite line" source="Practice Q13">
+
+In a normal round you place a white and the opponent a black. Every tenth round you place a white and he skips (pattern $((WB)^9 W)^*$). Q12 showed you cannot build more than two in a row without help. Now build a block of $n$ whites.
+Assume the opponent only caps your blocks, and that you abandon any block he caps or places a black near. He greedily caps the first end of your longest block, so keep your blocks the same size.
+
+Input $n$. Precondition: the board is empty. Postcondition: a contiguous block of $n$ whites.
+Iterations $i = 0, 1, \dots, n$, each with as many rounds as needed.
+Loop invariant after $i$ iterations:
+**Length:** each special block is $i$ whites in a row.
+**Isolation:** each is far from any black and from each other.
+**Number:** there are $10^{n-i}$ special blocks.
+(Abandoned blocks with a black near them may also be on the board.)
+
+Complete Jeff's steps and compute the total number $N$ of whites you place.
+
+<Hint>
+
+Work backward from $i = n$: you need $10^0 = 1$ block. Establishing at $i = 0$ needs $10^n$ blocks of length 0. How many whites does that cost?
+
+</Hint>
+
+<Solution>
+
+**Establishing.** Precondition: the board is empty (and you know $n$). For $i = 0$ you need $10^n$ blocks of length 0, far from each other and from any black. That costs $N_0 = 0$ whites; you only decide where the blocks will go.
+
+**Maintaining.** Suppose after $i - 1$ iterations there are $10^{n-i+1}$ isolated blocks of length $i - 1$. For your next $10^{n-i+1}$ turns, put a white next to one of these blocks, making it length $i$. He gets 9 moves for every 10 of yours, so $0.9 \times 10^{n-i+1}$ moves. Each can "destroy" at most one block. That leaves at least $10^{n-i+1} - 0.9 \times 10^{n-i+1} = 10^{n-i}$ blocks of length $i$, as the LI requires. This iteration places $N_i = 10^{n-i+1}$ whites.
+
+**Obtaining the Postcondition.** Exit when $i = n$. By the LI there are $10^{n-n} = 1$ block of length $n$.
+
+**Measure of Progress.** $i$, up by 1 each iteration; after $n$ iterations the exit condition holds.
+
+**Running Time.** $N = \sum_{i=1}^{n} N_i = \sum_{i=1}^{n} 10^{n-i+1} = 10 + 100 + \dots + 10^n \le 2 \cdot 10^n$ (a geometric sum, dominated by its biggest term).
+
+</Solution>
+
+</Problem>
+
+<Problem n={14} title="Ethiopian multiplication" source="Practice Q14">
+
+To multiply 13 by 15: put 13 on the left and 15 on the right. Halve the left (drop the $\frac12$), double the right, until the left is 1. Cross out rows with an even left value. Add the remaining right values: $15 + 60 + 120 = 195$.
+
+| left | right |
+|---|---|
+| 13 | 15 |
+| 6 | 30 |
+| 3 | 60 |
+| 1 | 120 |
+
+Use $x, y$ for the inputs, $\ell$ for the current left, $r$ for the current right, and $s$ for the sum of previous right values that count. Split the step in two: first, if $\ell$ is odd it drops by one; second, $\ell$ (now even) is halved. Running values:
+
+| $\ell$ | $r$ | $s$ |
+|---|---|---|
+| 13 | 15 | 0 |
+| 12 | 15 | 15 |
+| 6 | 30 | 15 |
+| 3 | 60 | 15 |
+| 2 | 60 | 75 |
+| 1 | 120 | 75 |
+| 0 | 120 | 195 |
+
+(a) Specification: $\langle\text{pre}\rangle$ $x, y$ are positive integers; $\langle\text{post}\rangle$ output $x \times y$.
+(b) Define Loop Invariant relating $\ell, r, s, x, y$ (5 marks). Hint: shrinking instance.
+(c) Establishing the Loop Invariant (5 marks).
+(d) Picture: optional geometric explanation (0 marks).
+(e) Step: optional code (0 marks).
+(f) Maintaining for the first half of the step (5 marks).
+(g) Maintaining for the second half of the step (5 marks).
+(h) Ending: obtain the postcondition. What is the Ethiopian exit condition, and how could you improve it? (5 marks)
+(i) Time complexity (5 marks).
+
+<Hint>
+
+Look at the table: what combination of $\ell$, $r$, $s$ is always 195? Try $\ell \times r + s$.
+
+</Hint>
+
+<Solution>
+
+**(b) Define Loop Invariant.** $\ell \times r + s = x \times y$.
+
+**(c) Establishing.** $\langle\text{pre-cond}\rangle$ gives two integers $x, y$. The code before the loop sets $\ell = x$, $r = y$, $s = 0$. So $\ell \times r + s = x \times y + 0$.
+
+**(d) Picture.** An $\ell$ by $r$ rectangle, plus area $s$ on the side. Step 1 removes one row (area $1 \times r$) and moves it to the side. Step 2 cuts the rectangle in half and puts the top half beside the bottom half. Both keep the total area.
+
+**(e) Step.**
+
+```
+EthiopianMultiplying(x, y)
+  pre:  x and y are positive integers
+  post: outputs x * y
+  l = x; r = y; s = 0
+  loop
+    LI: l * r + s = x * y
+    exit when l = 0
+    if l is odd then
+      l = l - 1
+      s = s + r
+    end if
+    LI: l * r + s = x * y
+    l = l / 2
+    r = 2 * r
+  end loop
+  return s
+```
+
+**(f) Maintaining, first half.** Let $\ell', r', s'$ be the values at the top and $\ell'', r'', s''$ after the first half.
+$\langle\text{LI}'\rangle$ gives $\ell' r' + s' = xy$.
+If $\ell'$ is even, nothing changes and $\langle\text{LI}''\rangle$ is obvious.
+If $\ell'$ is odd, the code gives $\ell'' = \ell' - 1$, $s'' = s' + r'$ (and $r'' = r'$).
+Then $\ell'' r'' + s'' = (\ell' - 1) r' + (s' + r') = \ell' r' + s' = xy$.
+
+**(g) Maintaining, second half.** Let $\ell''', r''', s'''$ be the values back at the top.
+$\langle\text{LI}''\rangle$ gives $\ell'' r'' + s'' = xy$.
+The code gives $\ell''' = \ell''/2$ and $r''' = 2r''$ ($\ell''$ is even, so this is exact).
+Then $\ell''' r''' + s''' = (\ell''/2)(2r'') + s'' = \ell'' r'' + s'' = xy$.
+
+**(h) Ending.** The Ethiopians exit when $\ell = 1$, but since 1 is odd they still have to add $r$ to $s$. Instead iterate once more and exit when $\ell = 0$.
+$\langle\text{LI}\rangle$ gives $\ell r + s = xy$. $\langle\text{exit-cond}\rangle$ gives $\ell = 0$. So $s = 0 \cdot r + s = xy$. The code returns $s$, which is the postcondition.
+
+**(i) Time Complexity.** The input size is $n = \log_2 x + \log_2 y$ bits (or say $x, y$ are $n$ bit numbers). $\ell$ halves each iteration, so there are $\log_2 x$ iterations. (Measure of progress: $\ell$, or more elegantly $\log_2 \ell$, which drops by 1 each time.) Each iteration does an addition of numbers of at most $2n$ bits (nothing exceeds $xy \le 2^{2n}$), which is $\Theta(n)$ bit operations. Total $\Theta(n^2)$: quadratic, the same as the high school algorithm.
+
+**Extra (not asked).** With pebbles, counting out $x \times y$ pebbles takes $\Omega(2^{2n})$: exponential in the bit size. This algorithm is in fact exactly binary high school multiplication: $\ell$ after $i$ iterations is $\lfloor x / 2^i \rfloor$, which is odd exactly when bit $x_i = 1$, and $r = 2^i y$. So $s = \sum_i x_i 2^i y = xy$.
+
+</Solution>
+
+</Problem>
+
+<Problem n={15} title="Multiplying using only adding" source="Practice Q15 (answer in slides)">
+
+Multiply two $n$ bit positive integers $X \times Y$ using only adding, subtracting and comparisons like $\le$ (no bit access, no halving). Establish and maintain the given loop invariants, use them to get the postcondition, and give the number of iterations and bit operations.
+
+Useful arrays, built before the main loop and never changed:
+LI0': $u[j] = 2^j$ for all $j$ until $u[j] \gt X$.
+LI0'': $v[j] = u[j] \times Y$ (so $v[j] - u[j] \times Y = 0$).
+
+```
+u[0] = 1; v[0] = Y; j = 0
+while (u[j] <= X)
+  u[j+1] = u[j] + u[j]
+  v[j+1] = v[j] + v[j]
+  j = j + 1
+end while
+```
+
+Main loop invariants:
+LI0: $X$ and $Y$ do not change.
+LI1: $X \times Y = x \times Y + a$ (shrinking instance).
+LI2: $x \ge 0$.
+LI3: $x \lt 2^i = u[i]$.
+Measure of progress: $i$, down by 1 each iteration. Exit condition: $i = 0$.
+(Jeff's picture shows two cases for where $x$ sits: below $u[i-1]$, or between $u[i-1]$ and $u[i]$.)
+
+<Hint>
+
+Same flavour as Ethiopian. Each iteration, decrease $i$. If $u[i] \le x$, you can subtract $u[i]$ from $x$; what must you add to $a$ to keep LI1?
+
+</Hint>
+
+<Solution>
+
+**Establishing.** Code before the loop: $i = j$, $x = X$, $a = 0$.
+LI1: $x \times Y + a = X \times Y + 0$.
+LI2: $x = X \ge 0$ by the precondition.
+LI3: $x = X \lt u[j] = u[i]$ by the exit condition of the `while` loop that built $u$.
+
+**Step.**
+
+```
+loop
+  LI
+  exit when i = 0
+  i = i - 1
+  if u[i] <= x
+    x = x - u[i]
+    a = a + v[i]
+  end if
+end loop
+return a
+```
+
+**Maintaining.** Let $x', i', a'$ be the values at the top and $x'', i'', a''$ after.
+
+*Case $u[i''] \le x'$.* The code gives $i'' = i' - 1$, $x'' = x' - u[i'']$, $a'' = a' + v[i'']$.
+LI1: $x''Y + a'' = (x' - u[i''])Y + a' + v[i''] = (x'Y + a') + (v[i''] - u[i'']Y) = XY + 0$ by LI1 and LI0''.
+LI2: by the `if`, $u[i''] \le x'$, so $x'' = x' - u[i''] \ge 0$.
+LI3: $x'' = x' - 2^{i'-1} \lt 2^{i'} - 2^{i'-1} = 2^{i'-1} = u[i'']$, using LI3 for $x'$.
+
+*Else.* $i'' = i' - 1$, $x'' = x'$, $a'' = a'$. LI1 and LI2 are trivial. LI3: by the `else`, $u[i''] \gt x' = x''$.
+
+**Obtaining the Postcondition.** By the exit condition $i = 0$. By LI2 and LI3, $0 \le x \lt u[0] = 1$, so $x = 0$. By LI1, $XY = 0 \cdot Y + a = a$. Output $a$.
+
+**Time Complexity.** Input size $n = \log_2 X + \log_2 Y$. The number of iterations is the starting $i$, the smallest with $X \lt 2^i$, so $i = \lceil \log_2 X\rceil = O(n)$. Each iteration does adds and subtracts of $O(n)$ bits. Total $O(n^2)$ bit operations.
+
+**Comparison.** This is exactly binary high school multiplication (and so the same as Ethiopian). $x$ with $i$ remaining is the number formed by the right $i$ bits of $X$; the test $u[i-1] \le x$ checks bit $X_{i-1}$, and $a$ gains $v[i-1] = 2^{i-1} Y$ exactly when that bit is 1. So $a = \sum_i X_i 2^i Y$.
+
+</Solution>
+
+</Problem>
+
+<Problem n={16} title="Square root digit by digit" source="Practice Q16">
+
+The high school square root algorithm. Its LI is both more of the input and more of the output. Trust and follow the steps. "Do not try to understand this algorithm."
+
+```
+SquareRoot(P)
+  pre:  P is an integer; pair its digits:
+        P = <a1, ..., at, ..., an> = <07, 80, 14, 71, 23> = 0780147123
+  post: Q is the square root of P rounded down,
+        Q = <b1, ..., bn> = <2, 7, 9, 3, 1> = 27931,
+        and R = P - Q^2 is the remainder
+  ??
+  loop
+    LI: more of the input:  p = <a1, ..., at>
+        more of the output: q = <b1, ..., bt>
+        as integers, q is the largest integer with r = p - q^2 and r >= 0
+    exit when ??
+    a = a(t+1) = next pair of digits of P
+    p = 100p + a
+    R = 100r + a
+    loop b = 9, 8, ..., 0
+      s = (10(2q) + b) * b
+      r = R - s
+      exit when r >= 0
+    end loop
+    q = 10q + b
+  end loop
+  return <q, r>
+```
+
+Assume the inner loop sets $b$ to the largest digit in $0..9$ with $r \ge 0$.
+
+(a) Complete the three key loop invariant steps (8 + 8 + 24 = 40 marks).
+(b) Running time (8 marks).
+
+<Hint>
+
+Establishing: what are $p, q, r$ when zero pairs have been read? Maintaining: expand $p_{t+1} - q_{t+1}^2$ using $p_{t+1} = 100p_t + a_{t+1}$ and $q_{t+1} = 10q_t + b_{t+1}$, then use the LI $r_t = p_t - q_t^2$.
+
+</Hint>
+
+<Solution>
+
+**Establishing the Loop Invariant.** Initially $t = 0$ pairs have been read. With no digits, $p$ and $q$ are 0. The initial code sets $p = 0$, $q = 0$, $r = 0$. The LI $p = q^2 + r$ follows: $0 = 0 - 0^2 \ge 0$.
+
+**Obtaining the Postcondition.**
+$\langle\text{exit-cond}\rangle$: $t = n$ (here 5), so all pairs of $P$ have been read.
+$\langle\text{LI}\rangle$: then $p = \langle 07, 80, 14, 71, 23\rangle = P$, the whole input.
+$\text{code}_{\text{post-loop}}$: set $Q = q$, $R = r$ and return them.
+Together, $Q$ is the largest integer with $R = P - Q^2 \ge 0$, which makes $Q$ the square root of $P$ rounded down. Here $Q = 27931$ and $R = 780147123 - 27931^2 = 6362$. (One line of the answer key says 6263; 6362 is right.)
+
+**Maintaining the Loop Invariant.** Let $p_t, q_t, r_t$ be the values at the top and $p_{t+1}, q_{t+1}, r_{t+1}$ after.
+The first two parts are easy. By $\langle\text{LI}_t\rangle$, $p_t = \langle a_1..a_t\rangle$ and $q_t = \langle b_1..b_t\rangle$. We need $p_{t+1} = \langle a_1..a_{t+1}\rangle$ and $q_{t+1} = \langle b_1..b_{t+1}\rangle$: just tack on the new digits, which is what $p_{t+1} = 100p_t + a_{t+1}$ and $q_{t+1} = 10q_t + b_{t+1}$ do. (Example: $t = 2$, $p_t = 0780$, $a_{t+1} = 14$, $p_{t+1} = 078014$.)
+
+The third part needs math. By $\langle\text{LI}_t\rangle$, $r_t = p_t - q_t^2$. By the code:
+$R_{t+1} = 100r_t + a_{t+1}$ (bring down the next pair, as in long division),
+$s_{t+1} = [10(2q_t) + b_{t+1}] \times b_{t+1}$,
+$r_{t+1} = R_{t+1} - s_{t+1}$, with $b_{t+1}$ the largest digit making $r_{t+1} \ge 0$. That gives $r_{t+1} \ge 0$.
+It remains to show $r_{t+1} = p_{t+1} - q_{t+1}^2$:
+
+$$
+\begin{aligned}
+p_{t+1} - q_{t+1}^2 &= [100p_t + a_{t+1}] - [10q_t + b_{t+1}]^2 \\
+&= [100p_t + a_{t+1}] - [100q_t^2 + 20q_t b_{t+1} + b_{t+1}^2] \\
+&= [100(p_t - q_t^2) + a_{t+1}] - [10(2q_t) + b_{t+1}] \times b_{t+1} \\
+&= [100r_t + a_{t+1}] - s_{t+1} \quad \text{(by } \text{LI}_t\text{)} \\
+&= R_{t+1} - s_{t+1} = r_{t+1}.
+\end{aligned}
+$$
+
+Choosing $b_{t+1}$ as large as possible makes $q_{t+1}$ the largest integer with non-negative remainder.
+
+**(b) Running time.** The number of iterations is $n$, the number of digit pairs of $P$, which is $O(\text{size})$. Each iteration computes and subtracts $\langle 2q_t, b_{t+1}\rangle \times b_{t+1}$. Multiplying by a single digit is $O(n)$, and subtracting is $O(n)$. Total $O(n^2) = O(\text{size}^2)$.
+
+</Solution>
+
+</Problem>

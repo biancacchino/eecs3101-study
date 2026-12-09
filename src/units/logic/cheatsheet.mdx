@@ -1,0 +1,57 @@
+## The game
+
+| You see | Who picks | What you write |
+|---|---|---|
+| prove $\forall x$ | adversary | "Let $x'$ be arbitrary." |
+| prove $\exists y$ | prover (you) | "Let $y' = \ldots$" (construct it) |
+| prove $\alpha \Rightarrow \beta$ | oracle assures $\alpha$ | "Assume $\alpha$. ... So $\beta$." |
+| assumed $\exists y$ | oracle | "Let $y'$ denote the object assumed to exist." |
+| assumed $\forall x$ | you plug in | "In particular, for $x = x'$ ..." |
+
+- Read left to right. Each player sees every earlier move.
+- A later pick is a function of earlier picks: in $\forall b\ \exists g$, $g = g(b)$.
+
+## Order
+
+- $\forall x\ \exists y:\ y > x$ true. $\exists y\ \forall x:\ y > x$ false.
+- $\exists J\ \forall x:\ J(x) = P(x)$ is an algorithm. $\forall x\ \exists J$ is useless.
+
+## Negation
+
+| Statement | Negation |
+|---|---|
+| $\forall x\ \alpha$ | $\exists x\ \neg\alpha$ |
+| $\exists x\ \alpha$ | $\forall x\ \neg\alpha$ |
+| $\alpha \wedge \beta$ | $\neg\alpha \vee \neg\beta$ |
+| $\alpha \vee \beta$ | $\neg\alpha \wedge \neg\beta$ |
+| $\alpha \Rightarrow \beta$ | $\alpha \wedge \neg\beta$ |
+
+## Implications
+
+- $\alpha \Rightarrow \beta$ $\equiv$ $\neg\alpha \vee \beta$ $\equiv$ $\neg\beta \Rightarrow \neg\alpha$ (contrapositive).
+- Converse $\beta \Rightarrow \alpha$ is NOT the same.
+- Modus ponens: $\alpha$, $\alpha \Rightarrow \beta$, so $\beta$.
+- Cases: $\alpha \vee \beta$, $\alpha \Rightarrow \gamma$, $\beta \Rightarrow \gamma$, so $\gamma$.
+- Transitivity: $\alpha \Rightarrow \beta$, $\beta \Rightarrow \gamma$, so $\alpha \Rightarrow \gamma$.
+
+## Big-O
+
+| | Definition |
+|---|---|
+| $f \in O(g)$ | $\exists c > 0\ \exists n_0\ \forall n \ge n_0:\ f(n) \le c\, g(n)$ |
+| $f \in \Omega(g)$ | $\exists c > 0\ \exists n_0\ \forall n \ge n_0:\ f(n) \ge c\, g(n)$ |
+| $f \in \Theta(g)$ | both |
+| $f \notin O(g)$ | $\forall c > 0\ \forall n_0\ \exists n \ge n_0:\ f(n) > c\, g(n)$ |
+
+- Order: $1 \ll \log n \ll n \ll n \log n \ll n^2 \ll n^3 \ll 2^n$.
+- Constants and lower-order terms drop: $3n^2 + 5n \in \Theta(n^2)$.
+- Proof template: "Let $c = \ldots$, $n_0 = \ldots$. Let $n \ge n_0$ be arbitrary. Then $f(n) \le \ldots \le c\, g(n)$."
+- Disproof: "Let $c, n_0$ be arbitrary. Let $n = \max(n_0, \ldots)$. Then $f(n) > c\, g(n)$."
+
+## Traps
+
+- Swapping $\forall$ and $\exists$.
+- Proving $\forall$ with one example.
+- $\neg(\alpha \Rightarrow \beta)$ is $\alpha \wedge \neg\beta$, not $\neg\alpha \Rightarrow \neg\beta$.
+- $c$, $n_0$ cannot depend on $n$.
+- $O$ is "at most", not "exactly". $n \in O(n^2)$ is true.

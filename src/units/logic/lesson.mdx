@@ -1,0 +1,170 @@
+import { Callout } from '../../components/Blocks'
+import { BigOGame } from './viz/BigOGame'
+
+<Callout kind="idea" title="The one-sentence idea">
+
+A logic statement is a game: read it left to right, $\exists$ means the prover picks, $\forall$ means the adversary picks, and the statement is true exactly when the prover has a way to win.
+
+</Callout>
+
+Jeff uses this game in every unit.
+Loop invariants, greedy ("there exists an optimal solution that extends the choices made so far"), Big-O, and reductions are all quantified statements.
+If you can play the game, you can read and prove them.
+
+## The three players
+
+- **Prover**: you. You must prove the statement.
+- **Adversary**: tries to make you fail. He picks the worst case he can.
+- **Oracle**: assures you that what you assume (the axioms, the "if" part) is true. She helps you.
+
+<Callout kind="steps" title="Jeff's steps: proving a quantified statement">
+
+Read the statement left to right. Handle one piece at a time.
+
+1. **Prove $\forall x$** (arbitrary / worst case): "Let $x'$ be arbitrary." The adversary picks $x'$. You do not get to choose it.
+2. **Prove $\exists y$** (proof by construction): "Let $y' = \ldots$". You build $y'$. It can depend on everything picked before it.
+3. **Prove $\alpha \Rightarrow \beta$** (deduction): "Assume $\alpha$." The oracle assures you of $\alpha$. Then prove $\beta$.
+4. **Use an assumed $\exists y$** (give it a name): "Let $y'$ denote the object assumed to exist." The oracle hands it to you.
+5. **Use an assumed $\forall x$** (plugging in): you pick any $x$ you like, often the adversary's $x'$, and the oracle assures it holds for that $x$.
+6. When no quantifiers are left, check the inner statement for the values that were picked.
+
+</Callout>
+
+## Order matters
+
+Each player sees every move made before theirs.
+So swapping $\forall$ and $\exists$ changes who knows what.
+
+$$
+\forall x\ \exists y:\ y > x
+$$
+
+True. The adversary picks $x'$ (say a trillion trillion). Then you pick $y' = x' + 1$, and $y' > x'$.
+Your $y'$ depends on $x'$. That is fine, because $x'$ came first.
+
+$$
+\exists y\ \forall x:\ y > x
+$$
+
+False. You must pick $y'$ first. Then the adversary, who sees $y'$, picks $x' = y'$, and $y' > x'$ fails.
+
+Jeff's favorite version, the one he says should make you "feel physical pain" if you mix it up:
+
+- $\exists$ Java program $J$ $\forall$ inputs $x$: $J(x) = P(x)$. One program works for every input. This is what an algorithm is.
+- $\forall$ inputs $x$ $\exists$ Java program $J$: $J(x) = P(x)$. Each input gets its own program, like `return(9)` for input 3. Trivially true and useless.
+
+<Callout kind="idea" title="Later picks are functions of earlier picks">
+
+In $\forall b\ \exists g:\ \text{Loves}(b, g)$, the $g$ the prover picks is really $g(b)$, a function of $b$.
+Every boy can have a different girl.
+In $\exists g\ \forall b$, there is one girl for all boys.
+
+</Callout>
+
+## Negating a statement
+
+Negation swaps the players' jobs: the side that used to lose now has a winning strategy.
+Mechanically, push the $\neg$ inward, flipping each quantifier as you pass it.
+
+$$
+\neg\, \forall x\ \exists y\ \alpha(x, y) \iff \exists x\ \forall y\ \neg\alpha(x, y)
+$$
+
+The other rules you need:
+
+| Statement | Negation |
+|---|---|
+| $\alpha \wedge \beta$ | $\neg\alpha \vee \neg\beta$ (De Morgan) |
+| $\alpha \vee \beta$ | $\neg\alpha \wedge \neg\beta$ |
+| $\alpha \Rightarrow \beta$ | $\alpha \wedge \neg\beta$ |
+| $\forall n \ge n_0:\ \alpha(n)$ | $\exists n \ge n_0:\ \neg\alpha(n)$ |
+
+The bound $n \ge n_0$ stays the same. Only the quantifier and the inner part flip.
+
+## Implications
+
+$\alpha \Rightarrow \beta$ means "if $\alpha$ then $\beta$". It is the same as $\neg\alpha \vee \beta$.
+It is only false when $\alpha$ is true and $\beta$ is false.
+
+- **Contrapositive**: $\alpha \Rightarrow \beta$ is the same as $\neg\beta \Rightarrow \neg\alpha$. "If grandfather babysits, I get cookies" means "no cookies, so grandfather did not babysit".
+- **Converse** $\beta \Rightarrow \alpha$ is a different statement. Do not use it by accident.
+- **Modus ponens**: from $\alpha$ and $\alpha \Rightarrow \beta$, conclude $\beta$.
+- **Cases**: from $\alpha \vee \beta$, $\alpha \Rightarrow \gamma$, and $\beta \Rightarrow \gamma$, conclude $\gamma$.
+- **Transitivity**: from $\alpha \Rightarrow \beta$ and $\beta \Rightarrow \gamma$, conclude $\alpha \Rightarrow \gamma$.
+
+To prove $\alpha \Rightarrow \beta$ when both sides have quantifiers, you run two games at once.
+Jeff's spanning tree example: prove "$S$ spans $\Rightarrow S'$ spans", where "$S$ spans" means $\forall x, y\ \exists$ path from $x$ to $y$ in $S$.
+
+1. The oracle assures you $S$ spans.
+2. To prove $S'$ spans, the adversary gives you arbitrary nodes $x', y'$.
+3. You pass $x', y'$ to the oracle (plugging in). She gives you a path $P$ from $x'$ to $y'$ in $S$.
+4. You construct a path $P'$ in $S'$ by changing $P$ (go the other way around the cycle if $P$ used the deleted edge).
+
+That shape (adversary gives you an instance, you ask the oracle, you build your answer from hers) comes back in loop invariants and greedy proofs.
+
+## Big-O is a game
+
+Running time is a function from input size $n$ to time. Big-O ignores constant factors and small $n$.
+
+$$
+f(n) \in O(g(n)) \iff \exists c > 0\ \exists n_0\ \forall n \ge n_0:\ f(n) \le c \cdot g(n)
+$$
+
+$$
+f(n) \in \Omega(g(n)) \iff \exists c > 0\ \exists n_0\ \forall n \ge n_0:\ f(n) \ge c \cdot g(n)
+$$
+
+$$
+f(n) \in \Theta(g(n)) \iff f(n) \in O(g(n)) \text{ and } f(n) \in \Omega(g(n))
+$$
+
+Read $O$ as "at most", $\Omega$ as "at least", $\Theta$ as "the same up to constants".
+In the game: the prover picks $c$, then $n_0$. The adversary, knowing both, picks any $n \ge n_0$. The prover wins if $f(n) \le c \cdot g(n)$.
+
+Pick $f$, $g$, and the prover's $c$ and $n_0$, then step through. Try $c = 3$ first (the prover loses), then $c = 6$, $n_0 = 2$.
+
+<BigOGame />
+
+The usual order, smallest to largest:
+$1 \ll \log n \ll n \ll n \log n \ll n^2 \ll n^3 \ll 2^n$.
+Constant factors and lower-order terms do not matter: $3n^2 + 5n \in \Theta(n^2)$ and $100n \in \Theta(n)$.
+
+## Worked examples
+
+**Prove $3n^2 + 5n \in O(n^2)$.**
+
+1. Statement: $\exists c > 0\ \exists n_0\ \forall n \ge n_0:\ 3n^2 + 5n \le c \cdot n^2$.
+2. Let $c = 8$ and $n_0 = 1$ (construction).
+3. Let $n \ge 1$ be arbitrary (the adversary's pick).
+4. Since $n \ge 1$, $5n \le 5n^2$. So $3n^2 + 5n \le 3n^2 + 5n^2 = 8n^2 = c \cdot n^2$. Done.
+
+**Prove $n^2 \notin O(n)$.**
+
+1. Negate: $\forall c > 0\ \forall n_0\ \exists n \ge n_0:\ n^2 > c \cdot n$. Now the adversary picks $c$ and $n_0$, and you pick $n$.
+2. Let $c > 0$ and $n_0$ be arbitrary.
+3. Let $n = \max(n_0, \lceil c \rceil + 1)$. Then $n \ge n_0$.
+4. Since $n > c$ and $n > 0$, $n^2 = n \cdot n > c \cdot n$. Done.
+
+Your $n$ depends on $c$ and $n_0$. That is allowed, because they came first.
+
+**$O(1)$ as a game** (from Jeff's time complexity lecture): an algorithm runs in constant time if $\exists$ a program $J$ $\exists$ a constant $k$ $\forall$ inputs $I$: $\text{Time}(J, I) \le k$. You pick the program and $k$, then the adversary, knowing both, picks the input.
+
+<Callout kind="exam">
+
+- This unit is not its own exam question. It shows up inside every proof: loop invariants, greedy ("there exists an optimal solution consistent with the choices made so far"), and running times.
+- When a proof starts with $\forall$, write "Let $x$ be arbitrary". Do not prove it for one example input.
+- When it starts with $\exists$, give the object explicitly ("Let $c = 8$, $n_0 = 1$") and then check it.
+- When you assume something exists, name it: "Let $S_{opt}$ denote the optimal solution assumed to exist."
+- Big-O: show the constants and do the algebra. A table of values for a few $n$ is not a proof.
+
+</Callout>
+
+<Callout kind="trap">
+
+- Swapping $\forall$ and $\exists$. $\forall x\ \exists y$ and $\exists y\ \forall x$ are different statements.
+- Proving a $\forall$ statement with one example. One example proves an $\exists$, or disproves a $\forall$.
+- Negating $\alpha \Rightarrow \beta$ as $\neg\alpha \Rightarrow \neg\beta$. The negation is $\alpha \wedge \neg\beta$.
+- Picking $c$ or $n_0$ that depends on $n$. In Big-O, $c$ and $n_0$ come before $n$, so they cannot depend on it.
+- Reading $O$ as "exactly". $n \in O(n^2)$ is true. Use $\Theta$ for a tight bound.
+
+</Callout>
