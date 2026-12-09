@@ -1,7 +1,23 @@
 # EECS 3101 study
 
 This project is a study site for York University's EECS 3101 (Design and Analysis of Algorithms) with Jeff Edmonds.
-It is unofficial and not affiliated with York University or the instructor.
+
+Live site: https://biancacchino.github.io/eecs3101-study/
+
+> [!IMPORTANT]
+> **Disclaimer.** This is an unofficial study site that I made for myself.
+> It is not affiliated with or endorsed by York University or Jeff Edmonds.
+> The lessons, hints, quizzes and flashcards are my own summaries and can contain mistakes.
+> Solutions marked "unofficial" did not come from the instructor.
+> When this site and the official course material disagree, the official material wins.
+> The slides, practice sets and meta steps in `public/pdf/` belong to their author.
+> They are linked here for studying, and I will take them down if asked.
+
+![Home page with the exam countdown and the list of units](docs/screenshots/home.png)
+
+![Dynamic programming visualizer filling a longest common subsequence table, showing the bird's answers for one cell](docs/screenshots/dp-visualizer.png)
+
+![Graph algorithms true/false quiz with one right and one wrong answer explained](docs/screenshots/quiz.png)
 
 Each unit has:
 
