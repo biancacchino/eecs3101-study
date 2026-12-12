@@ -1,0 +1,225 @@
+import { Problem, Hint, Solution, Callout } from '../components/Blocks'
+import { JeffFigure, NarrowingSketch } from './viz/test1-2025/MatrixView'
+import { GradientDescent } from './viz/test1-2025/GradientDescent'
+import { LocalMinNarrowing } from './viz/test1-2025/LocalMinNarrowing'
+
+The test was one question worth 100 marks: 80 for the loop invariant steps and 20 for the running time.
+Try each part on paper first, then open the hint, and only then the solution.
+
+## 1. Local minimum (loop invariant)
+
+The input is an $n \times m$ matrix of numbers.
+Entry $\langle i, j \rangle$ is a **local minimum** if it is less than or equal to the nine entries that it is the middle of.
+For example, see the cells with the bold 1 and 7 in the figure below.
+So that entries on the edge of the matrix have the same definition, assume the matrix is surrounded by numbers bigger than everything in the matrix.
+See the local min 6 because of the surrounding 9.
+
+<div>
+  <JeffFigure name="first" caption="Jeff's first figure (bold: local minima)" />
+</div>
+
+**Reading Jeff's definition.** The "nine entries" are the $3 \times 3$ block with the entry in the middle.
+One of the nine is the entry itself, and it is always equal to itself.
+So in practice an entry is a local minimum when it is $\le$ its **8** neighbours, which is how Jeff says it later in the test.
+He bolded only a few local minima: any 7 with no smaller neighbour (like the top-left 7) is one too.
+
+The machine learning algorithm for this is *gradient descent*, which follows a path down the hill to a local valley.
+But we will NOT consider this algorithm, because it could search the entire space of size $n \times m$.
+
+<Problem n="1" title="Gradient descent (hill descending)" source="Removed from the test">
+
+Jeff cut this part from the test, but his answer key keeps it.
+
+Gradient descent: the loop invariant is that you stand at some entry $\langle i, j \rangle$ with some value $a$.
+If it is a local minimum, you are done.
+Otherwise at least one of its eight surrounding values is smaller than $a$; move there and repeat.
+In the hill descending figure this follows the path 6, 5, 4, 3, 2, 1.
+The algorithm only halts when it finds a local minimum.
+
+<div>
+  <JeffFigure name="hill" caption="Jeff's hill descending figure (the path)" />
+</div>
+
+1. Why is it guaranteed to halt?
+2. What is the worst case running time in terms of $n$ and $m$?
+3. Relate this to the three cases in part (a) below.
+
+<Hint>
+
+What gets smaller every iteration, and can it get smaller forever?
+For the running time, picture a matrix where the path down the hill winds back and forth.
+
+</Hint>
+
+<Solution>
+
+**Why it halts.** The measure of progress is the value $a$.
+It is guaranteed to get smaller each iteration.
+A finite matrix has a finite minimum value, so this value cannot decrease forever, and the algorithm must stop.
+Put another way: the location $\langle i, j \rangle$ cannot cycle, because the value keeps getting smaller.
+
+**Running time.** The time could be $\Theta(nm)$.
+
+**Relate this to the cases.**
+In Case 1, the gradient descent path starting at 5 must decrease from 5, so it cannot cross the surrounding boundary or the middle column: they hold only values greater than 5.
+In Case 2, the path could end at the local minimum 3 inside the middle column.
+In Case 3, the path could cross the middle column into the right half via the values 3 and then 2.
+
+**Why this works.** Jeff writes "consider value 6 in the first matrix example", but his path 6, 5, 4, 3, 2, 1 is in the hill descending figure.
+In the first figure the 6 is in the bottom-left corner and is already a local minimum.
+
+Try it below. Click any cell to start there.
+The snake preset is the $\Theta(nm)$ worst case: walls of 99 force the path to wind through every other row, so it visits about half of the $n \cdot m$ cells.
+
+<GradientDescent />
+
+</Solution>
+
+</Problem>
+
+<Problem n="1a" title="Loop invariant steps: narrowing the search space" source="80 marks">
+
+Instead, design an iterative loop invariant algorithm that is similar to *Narrowing the Search Space*, except with a different loop invariant.
+The main difference: we want the algorithm to guarantee that it finds a local minimum, even though there is no precondition saying the matrix contains one.
+Such an algorithm proves that every matrix contains a local minimum.
+
+**Define LI:** the search space has been narrowed to an $n' \times m'$ sub-matrix, denoted $\text{sub-matrix}_t$, with the property that the algorithm knows some value $a$ at some entry $\langle i, j \rangle$ inside $\text{sub-matrix}_t$ that is less than every value $A$ in the numbers surrounding $\text{sub-matrix}_t$ (see the notation figure).
+For example, in all three cases $A = 7 > a = 5$.
+
+<div>
+  <NarrowingSketch />
+  <JeffFigure name="notation" caption="Notation" />
+  <JeffFigure name="case1" caption="Case 1" />
+  <JeffFigure name="case2" caption="Case 2" />
+  <JeffFigure name="case3" caption="Case 3" />
+</div>
+
+(All these $A$, $B$ and $c$ values need not be the same.)
+
+Jeff's hints:
+
+- Note $a$ is NOT necessarily a local minimum. To be a local minimum, $a$ needs to be bounded by the 8 values immediately surrounding it. We only have that $a$ is bounded by the many values surrounding the $\text{sub-matrix}_t$ that contains it.
+- Note the name *Narrowing* the Search Space. Your step should cut the sub-matrix in half, do whatever work is needed to determine which of the three cases is occurring, and then narrow to one of the two halves.
+- What are the relationships between the different $B$ values and $b$, between $a$ and $b$, and between $b$ and the different $c$ values?
+
+Give all the loop invariant steps to prove that this algorithm halts finding a local minimum.
+
+<Hint>
+
+Match the cases to the figures: in Case 1 the column's smallest value is bigger than $a$, in Case 2 it is a local minimum, in Case 3 it has a smaller neighbour.
+In each case, ask which value you can keep as the new $a$, and which half it sits in.
+
+</Hint>
+
+<Solution>
+
+**Define LI:** stated above.
+
+**Establishing LI:** obtaining the LI from the preconditions, so that it is true when the computation first reaches the top of the loop.
+$\langle\text{pre-cond}\rangle \;\&\; \text{code}_{\text{pre-loop}} \Rightarrow \langle\text{loop-invariant}\rangle$.
+By the precondition, every value in the input matrix is smaller than the values surrounding the matrix.
+Taking the entire matrix as the narrowed $\text{sub-matrix}_0$ establishes the LI: the algorithm knows some (any) value $a$ that is less than every value $A$ in the surrounding numbers.
+
+**The Step:** look at each value in the column $B$ (or row) that splits $\text{sub-matrix}_t$ in half, and find its minimum value $b$.
+Compare $b$ to the LI's value $a$, and check whether $b$ is itself a local minimum.
+Then keep one of the halves of the split $\text{sub-matrix}_t$ (excluding the splitting column).
+The kept half is $\text{sub-matrix}_{t+1}$. There are three (four) cases:
+
+- **Case $a < b$:** take $\text{sub-matrix}_{t+1}$ to be the half of $\text{sub-matrix}_t$ containing $a$.
+- **Case $b$ is a local minimum:** we are done.
+- **Case $b \le a$ and $b$ is not a local minimum:** because $b$ is not a local minimum, one of its six surrounding values $c$ is less than it. Because $c < b \le B$, $c$ is not in the dividing column (row) $B$. Take $\text{sub-matrix}_{t+1}$ to be the half of $\text{sub-matrix}_t$ containing $c$.
+- **Case $a$ is in the splitting column:** this case need not be in your proof. It is not really a new case, because it meets the requirements of either the second case or the third.
+
+**Maintaining LI:**
+
+$$
+\langle\text{loop-invariant}_t\rangle \;\&\; \text{not}\langle\text{exit-cond}\rangle \;\&\; \text{code}_{\text{loop}} \Rightarrow \langle\text{loop-invariant}_{t+1}\rangle
+$$
+
+Assume $\langle\text{loop-invariant}_t\rangle$ is true and the algorithm took a step.
+
+- **Case $a < b$:** by the LI, $a$ is less than all the surrounding values $A$ of $\text{sub-matrix}_t$, and so less than those on three of the sides of $\text{sub-matrix}_{t+1}$. By the case, $a < b$, and $b$, because it is the minimum, is $\le$ the values $B$ on the fourth side of $\text{sub-matrix}_{t+1}$. This re-establishes the LI: the algorithm knows a value $a$ that is less than every value $A$ or $B$ surrounding $\text{sub-matrix}_{t+1}$.
+- **Case $b \le a$ and $b$ is not a local minimum:** by choice of $c$, $c < b$. By the case, $b \le a$. By the LI, $a < A$. Because $b$ is the minimum of the splitting column (Jeff writes "row"), $b \le B$. This re-establishes the LI: the algorithm knows a value $c$ that is less than every value $A$ or $B$ surrounding $\text{sub-matrix}_{t+1}$.
+
+**Measure of Progress** (not needed for your answer): the area of $\text{sub-matrix}_t$.
+
+**Exit Condition:** exit when a local minimum is found, or when the sub-matrix contains only one value $a$.
+
+**Post Condition:**
+
+$$
+\langle\text{loop-invariant}\rangle \;\&\; \langle\text{exit-cond}\rangle \;\&\; \text{code}_{\text{post-loop}} \Rightarrow \langle\text{post-cond}\rangle
+$$
+
+If a local minimum was found, we have the post condition.
+Otherwise, from $\langle\text{exit-cond}\rangle$, the sub-matrix contains only one value $a$.
+From $\langle\text{loop-invariant}\rangle$, $a$ is less than the surrounding values.
+Hence $a$ is a local minimum.
+From $\text{code}_{\text{post-loop}}$, this answer is returned, which gives $\langle\text{post-cond}\rangle$.
+
+**Why this works.**
+
+- *Why "six" values $c$.* $b$ has 8 neighbours. Two of them (directly above and below) are in the splitting column, so they are $B$ values and $\ge b$. The other six (three on each side) are the $c$ values in the notation figure. If $b$ is not a local minimum, one of those six must be smaller.
+- *Why $c$ is inside $\text{sub-matrix}_t$.* If $b$ is at the top or bottom of the column, some of its six neighbours are on the boundary. But $c < b \le a < A$, so $c$ cannot be a boundary value $A$. It lands in one of the two halves.
+- *Why the corners count.* The ring of $A$ values includes the corners. When the sub-matrix shrinks to one cell, its ring is exactly that cell's 8 neighbours, which is why the post condition gives a local minimum.
+- *Why a new loop invariant.* Binary search's LI ("if the key is anywhere, it is in here") needs a precondition that the answer exists. Here nothing promises a local minimum, so the LI carries its own proof: a value smaller than the whole wall around the sub-matrix.
+
+Step through it below. The figures from the test are presets (Jeff left most cells blank; the diagram fills them with 6, shown grey, which keeps each case the same).
+"Random $n \times n$ matrix" runs it from Establishing LI on a fresh matrix.
+
+<LocalMinNarrowing />
+
+</Solution>
+
+</Problem>
+
+<Problem n="1b" title="Running time on an n × n matrix" source="20 marks">
+
+Assume the input matrix is an $n \times n$ square.
+Reconsider what work needs to be done to determine which case each iteration is in.
+What is the total running time of this algorithm?
+
+<Hint>
+
+Counting iterations is not enough: each iteration reads a whole column or row.
+How long is the first column? The row after it? The column after that?
+
+</Hint>
+
+<Solution>
+
+The first column searched has size $n$.
+The row searched next has size $\frac{1}{2}n$.
+The next column searched has size $\frac{1}{2}n$.
+This continues for a total time of
+
+$$
+
+n + \tfrac{1}{2}n + \tfrac{1}{2}n + \tfrac{1}{4}n + \tfrac{1}{4}n + \tfrac{1}{8}n + \tfrac{1}{8}n + \dots
+$$
+
+This is a geometric sum adding to $O(n)$.
+
+**(Not asked for)** More generally, if $m > n$, you do $\log_2(m/n)$ column searches of size $n$ until the matrix is square, then continue as above.
+This gives a total time of $O(n \log_2(m/n))$.
+
+**(Not asked for)** If the input were a $d$-dimensional matrix with $n^d$ entries, the $(d-1)$-dimensional plane that cuts the matrix in half would have $n^{d-1}$ values.
+This would be way too much time for machine learning.
+
+**Why this works.** Pair up the terms: $n + 2(\frac{1}{2}n + \frac{1}{4}n + \dots) \le n + 2n = 3n$.
+Checking whether $b$ is a local minimum reads at most 6 more cells per iteration, and there are about $2\log_2 n$ iterations, so that adds only $O(\log n)$.
+Compare with gradient descent's $\Theta(n^2)$ on an $n \times n$ matrix.
+In the diagram in part (a), pick "Random $n \times n$ matrix" with $n = 20$: "cells looked at" stays at or under about $3n = 60$ (often far less, when it hits case 2 early), out of $n^2 = 400$.
+
+</Solution>
+
+</Problem>
+
+<Callout kind="exam" title="What this test shows about how Jeff marks">
+
+- He marks on his loop invariant step names, in his order: Define LI, Establishing LI, The Step (with its cases), Maintaining LI, Exit Condition, Post Condition.
+- Maintaining LI is a chain of inequalities, and every link needs its reason: $c < b$ "by choice of $c$", $b \le a$ "by the case", $a < A$ "by the LI", $b \le B$ "by $b$ being the minimum".
+- He says what you can leave out: the "$a$ is in the splitting column" case and the measure of progress are "not needed for the student answer". Spend the time on the three main cases.
+- For running time, "reconsider what work needs to be done" means count the cells each iteration reads, not just the number of iterations. $O(\log n)$ iterations is the wrong answer here.
+
+</Callout>

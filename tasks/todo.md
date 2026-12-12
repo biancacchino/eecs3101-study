@@ -63,3 +63,27 @@ Measured from both sites: weight 400 display at -2 to -3% tracking, pill buttons
 - [x] Callouts without the left stripe, flat reveals, quiz and flashcards restyled
 - [x] Verify: screenshots of home, a lesson, DP viz, quiz, flashcards at desktop and 390px, light and dark; `npm run build`, `npm run lint`, `npm run check`
 Old stylesheet backed up in the scratchpad as styles.before.css.
+
+## Past tests (2025 and 2026, Test 1 and Test 2)
+Source: `OneDrive/.../EECS 3101/test-solutions/*.pdf` (Jeff's answer keys).
+One page per test under a new "Past tests" sidebar section (`/#/tests/<id>`).
+Each question shown, with Hint and Solution hidden behind clicks, same style as the practice pages.
+
+New interactive diagrams (pure `*.algo.ts` + `*.check.ts`, like the units):
+- [x] T1 2025 Local minimum: step through the narrowing, sub-matrix, split column/row, a, b, c and which case fires. Randomize button.
+- [x] T1 2026 Coin piles game: play as the little brother against Jeff's strategy, loop invariant shown each turn.
+- [x] T1 2026 MaxInTree: pick tree A-F, step "give to friends, trust them, combine" without tracing inside the friends.
+- [x] T2 2025 Smallest(tree, k): step through with k shifting past left subtree and root.
+- [x] T2 2026 NumberLeaves: work per frame vs work moved onto edges, counts side by side.
+- [x] T2 2026 Flow edge 0/4 and 7/12: slider for how much you push u to v, shows cancel first then fill.
+- [x] T2 2026 Flow 23 witnesses: number line, pick 22/24, says which witness rules it out.
+- [x] T2 2025 Q3 / T2 2026 Q3b Prover, adversary, oracle: step-through of the game (mom and son story, quarter massage).
+- [x] Size vs value (T1 2026 d, T2 2025 e): slider of digits n vs iterations.
+
+Reuse existing visualizers with a preset prop (no copies):
+- RecurrenceLevels for 9T(n/3)+n^2 and 27T(n/3)+n^3
+- SearchViz DFS for the cycle question (back edge)
+- EventScheduling for the room scheduling counterexamples
+- MakingChange for 30 cents with 25, 10, 1
+
+Verify: `npm run check`, `npm run build`, `npm run lint`, click every test page at desktop and 360px width.

@@ -124,9 +124,9 @@ function buildChangeFrames(coins: number[], amount: number): Frame[] {
 
 const inputStyle = { font: 'inherit', fontFamily: 'var(--mono)', padding: '6px 14px', border: '1px solid var(--line-strong)', borderRadius: 999, background: 'var(--surface)', color: 'var(--ink)' } as const
 
-export function MakingChangeViz() {
-  const [coinsText, setCoinsText] = useState(PRESETS[1].coins)
-  const [amountText, setAmountText] = useState(String(PRESETS[1].amount))
+export function MakingChangeViz({ preset = 1 }: { preset?: number }) {
+  const [coinsText, setCoinsText] = useState(PRESETS[preset].coins)
+  const [amountText, setAmountText] = useState(String(PRESETS[preset].amount))
   const result = useMemo(() => {
     try {
       return { frames: buildChangeFrames(parseCoins(coinsText), Number(amountText)), error: null }

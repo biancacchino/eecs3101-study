@@ -1,0 +1,374 @@
+import { Problem, Hint, Solution, Callout } from '../components/Blocks'
+import { CoinGame } from './viz/test1-2026/CoinGame'
+import { SizeVsValue } from './viz/test1-2026/SizeVsValue'
+import { MaxTreeFriends } from './viz/test1-2026/MaxTreeFriends'
+
+Two questions, 100 marks: a loop invariant for a coin game (70) and a recursive program on trees (30).
+Try each part on paper first, then open the hint, then the solution.
+
+## Question 1: the two-pile coin game
+
+There are two piles of coins. The two players alternate moves.
+A move is choosing one of the piles and taking as many coins as the player wants from it.
+The game is in state $\langle \text{him}, x, y \rangle$ if it is the opponent's turn, the first pile has $x$ coins and the second has $y$.
+It is in state $\langle \text{me}, x, y \rangle$ if it is my turn.
+
+Jeff's hint for the whole question: the loop invariant is that the game is in state $\langle \text{him}, x, y \rangle$ for some $x = y \ge 0$.
+
+Play it first. You are the little brother ("him"), the site plays Jeff's strategy ("me").
+Try to beat it from equal piles on your turn, then try a start where Jeff says not to be confident.
+
+<CoinGame />
+
+<Problem n="1a" title="Maintain the loop invariant" source="30 marks">
+
+Explain how you as a player maintain the loop invariant.
+Be sure you do it exactly how Jeff says to do it.
+Start with the logic statement.
+Prove that it works.
+
+<Hint>
+
+Start with
+
+$$
+\langle \text{loop-invariant} \rangle_t \;\&\; \text{not} \langle \text{exit-cond} \rangle \;\&\; \text{code}_{\text{loop}} \Rightarrow \langle \text{loop-invariant} \rangle_{t+1}
+$$
+
+Name the piles $x_t, y_t$ and $x_{t+1}, y_{t+1}$.
+He takes $a$ coins from one pile. What do you do, and why can you always do it?
+
+</Hint>
+
+<Solution>
+
+**Maintaining the loop invariant:**
+
+$$
+\langle \text{loop-invariant} \rangle_t \;\&\; \text{not} \langle \text{exit-cond} \rangle \;\&\; \text{code}_{\text{loop}} \Rightarrow \langle \text{loop-invariant} \rangle_{t+1}
+$$
+
+**t vs t+1 notation:** $x_t$ and $y_t$ are the number of coins in the first and second piles at the top of the loop. $x_{t+1}$ and $y_{t+1}$ are the same after going around again.
+
+**Assume** $\langle \text{loop-invariant} \rangle_t$: the game is in state $\langle \text{him}, x_t, y_t \rangle$ for some $x_t = y_t \ge 0$. So it is the opponent's turn and the two piles have the same size $x_t = y_t$.
+
+**Assume not** $\langle \text{exit-cond} \rangle$: don't worry too much about this now. Just assume the game can continue.
+
+**Assume code:** suppose the opponent takes some $a$ coins from the first pile. Then we take the same number $a$ of coins from the second pile. Similarly, if he takes them from the second pile, we take them from the first.
+
+**Proof possible:** because the opponent took $a$ coins from one pile (say the first), we know $x_t \ge a$. By the loop invariant, $y_t = x_t \ge a$. Hence we can take them from the other pile.
+
+**Code to math:** the code gives $x_{t+1} = x_t - a$ and $y_{t+1} = y_t - a$.
+
+**Prove** $\langle \text{loop-invariant} \rangle_{t+1}$: we need the game to be in state $\langle \text{him}, x_{t+1}, y_{t+1} \rangle$ for some $x_{t+1} = y_{t+1} \ge 0$.
+That is, it is the opponent's turn and the two piles have the same size.
+
+- By $\text{LI}_t$ it was his turn. By the code, he went and I went. Hence, as needed, it is his turn again.
+- We prove $x_{t+1} = y_{t+1}$ as follows.
+
+$$
+
+\begin{aligned}
+x_{t+1} &= x_t - a && \text{(by code)} \\
+&= y_t - a && \text{(by LI}_t\text{)} \\
+&= y_{t+1} && \text{(by code)}
+\end{aligned}
+$$
+
+**Conclusion:** this proves that the loop invariant has been maintained.
+
+</Solution>
+
+</Problem>
+
+<Problem n="1b" title="Establish the loop invariant" source="15 marks">
+
+Explain how you as a player establish the loop invariant.
+
+Jeff's hint: "Oops I did not tell you how the game starts."
+Describe the full set of game states $\langle \text{him}, x, y \rangle$ or $\langle \text{me}, x, y \rangle$ from which you are confident to start.
+
+<Hint>
+
+Which start states already satisfy the loop invariant?
+If it is your turn, can one move get you into the loop invariant? When can't it?
+
+</Hint>
+
+<Solution>
+
+**Establishing the loop invariant:**
+$\langle \text{pre-condition} \rangle \;\&\; \text{code}_{\text{pre}} \Rightarrow \langle \text{loop-invariant} \rangle$
+
+**Start state:** I am confident to start in state $\langle \text{him}, x, y \rangle$ when $x = y$, or $\langle \text{me}, x, y \rangle$ when $x \ne y$. This gives three cases.
+
+**Case 1.**
+Assuming $\langle \text{pre-condition} \rangle$: the initial state is $\langle \text{him}, x, y \rangle$ with $x = y$.
+Here the LI is true without doing anything.
+
+**Case 2.**
+Assuming $\langle \text{pre-condition} \rangle$: the initial state is $\langle \text{me}, x, y \rangle$ with $x \gt y$.
+Code: my first move is to remove $x - y$ from the first pile, leaving $x - (x - y) = y$. This puts us into state $\langle \text{him}, y, y \rangle$.
+Conclude: here the LI is true.
+
+**Case 3.**
+Assuming $\langle \text{pre-condition} \rangle$: the initial state is $\langle \text{me}, x, y \rangle$ with $x \lt y$.
+Code: my first move is to remove $y - x$ from the second pile, leaving $y - (y - x) = x$. This puts us into state $\langle \text{him}, x, x \rangle$.
+Conclude: here the LI is true.
+
+**Why this works** (not in the key): the other start states are the mirror image.
+From $\langle \text{him}, x, y \rangle$ with $x \ne y$, he can make the piles equal and then he is the one keeping the invariant.
+From $\langle \text{me}, x, x \rangle$, any move I make leaves unequal piles on his turn.
+Try both in the game above.
+
+</Solution>
+
+</Problem>
+
+<Problem n="1c" title="Post condition" source="15 marks">
+
+Explain how you as a player establish the post condition (which is that you win).
+
+Jeff's hint: "Oops I did not tell you how the game ends and who wins."
+Describe the full set of game states $\langle \text{him}, x, y \rangle$ or $\langle \text{me}, x, y \rangle$ from which the game ends, and who wins in each.
+
+<Hint>
+
+The game must end when nobody can move. Whose turn is it then, and what does the loop invariant add?
+
+</Hint>
+
+<Solution>
+
+**Establishing the post condition:**
+$\langle \text{loop-invariant} \rangle \;\&\; \text{code}_{\text{post}} \Rightarrow \langle \text{post-condition} \rangle$
+
+**Assume** $\langle \text{loop-invariant} \rangle$: the game is in state $\langle \text{him}, x, y \rangle$ for some $x = y \ge 0$.
+
+**Exit condition:** the game exits when the total number of coins is zero, that is $x + y = 0$. Whoever's turn it is loses.
+
+**Assume combining:** combining $x = y$ and $x + y = 0$ gives $x = y = 0$, which is a reasonable time to halt.
+The LI gives us that it is his turn.
+The exit condition gives that he loses and I win.
+This establishes the post condition.
+
+</Solution>
+
+</Problem>
+
+<Problem n="1d" title="Time complexity" source="10 marks">
+
+Your mom does not REALLY want you to go out with your friends tonight.
+Before she will let you go, you must play this game with your little brother.
+Your mother says start with $\langle x, y \rangle = \langle 4436164436, 4436164436 \rangle$ coins in each pile.
+Your brother does not want to go to bed, so he generally takes one coin.
+You are not willing to lose, so you play according to the strategy above.
+
+- How much work was it for your mother to give you the input?
+- How many iterations will it take for you to play the game?
+- High-school multiplying has time complexity $T(n) = \Theta(n^2)$. Stated as such, what is the time complexity of this game?
+
+Jeff's hint: "There is a trick which you don't want to miss."
+
+<Hint>
+
+In $T(n)$ for multiplying, $n$ is the number of digits, not the value of the numbers.
+How many digits did your mom say?
+
+</Hint>
+
+<Solution>
+
+In this case it takes my mom $n = 10$ work to name the ten digits 4 4 3 6 1 6 4 4 3 6.
+In general it takes her the number of digits $n = \log_{10} N$ to express the value $N$.
+Solving this gives $N = 10^n$.
+
+It will take $T = N$ iterations, because each of you takes only one coin.
+
+This is exponential time, because $T = \Theta(N) = \Theta(10^n)$.
+
+**Why this works** (not in the key): the trick is that "time complexity" is measured in the size of the input, like $n$ in $\Theta(n^2)$ for multiplying.
+Linear in the value $N$ looks fast, but the value is exponential in the number of digits.
+Slide $n$ and watch the two columns.
+
+<SizeVsValue />
+
+</Solution>
+
+</Problem>
+
+## Question 2: MaxInTree
+
+Jeff's figure. A tree is either empty, or a root `tree.root` with two subtrees `tree.left` and `tree.right`.
+Each subtree is a valid and smaller binary tree, which could be the empty tree (for example, see tree D).
+
+| Tree | Shape | Max value in tree |
+|---|---|---|
+| A | root 7, empty left, right child 1 whose children are 8 and 5 | 8 |
+| B | root 6, empty left, right child 2 | 6 |
+| C | root 3, left subtree is tree A, right subtree is tree B | 8 |
+| D | root 9, empty left, right subtree is tree B | 9 |
+| E | root 9, both subtrees empty | 9 |
+| F | the empty tree | 0 |
+
+<Problem n="2a" title="Complete the program" source="10 marks">
+
+Fill in the four blanks.
+
+```text
+algorithm MaxInTree(tree)
+<pre-cond>:  tree is a binary tree with each node labeled with a real value >= 0.
+<post-cond>: The value max returned is the maximum of these values.
+begin
+    if( tree = emptyTree )
+        return( ____ )
+    else
+        root = tree.root
+        maxleft  = ____
+        maxright = ____
+        return( ____ )
+    end if
+end algorithm
+```
+
+<Hint>
+
+Each subtree is a valid, smaller binary tree. Who should find its max?
+What should the empty tree return so it never beats a real value?
+
+</Hint>
+
+<Solution>
+
+```text
+algorithm MaxInTree(tree)
+<pre-cond>:  tree is a binary tree with each node labeled with a real value >= 0.
+<post-cond>: The value max returned is the maximum of these values.
+begin
+    if( tree = emptyTree )
+        return( 0 )
+    else
+        root = tree.root
+        maxleft  = MaxInTree(tree.left)
+        maxright = MaxInTree(tree.right)
+        return( max(maxleft, maxright, root) )
+    end if
+end algorithm
+```
+
+</Solution>
+
+</Problem>
+
+<Problem n="2b" title="Why it works, on tree C" source="10 marks">
+
+Provide a quick paragraph explaining why the algorithm works.
+For example, what happens when the input is tree C in the figure?
+
+Jeff's hint: "Recall that Jeff is VERY particular how this is done."
+
+<Hint>
+
+Use Jeff's recursion steps in order: our job, precond ⇒ precond, trust your friends, postcond ⇒ postcond, smaller or base case.
+What do the friends get, and what do they say? Do not go inside them.
+
+</Hint>
+
+<Solution>
+
+If you are asked to write a paragraph explaining why your program works, include these steps.
+
+**Our job:** we are given our instance, which we need to worry about. If it meets the precondition and our recursive program is executed, then we need to prove that our solution meets the postcondition.
+In this case, our input is the binary tree C and the output is 8.
+
+**Precond ⇒ precond:** prove that if your instance meets the preconditions, then each of your subinstances also meets the preconditions.
+(Like maintaining the loop invariant, the precondition is maintained as the computation descends down from friend to friend.)
+In this case, we give our input tree's left subtree to one friend and its right to another. Jeff's figure implies that these are valid binary trees (even if they are the empty tree).
+
+**Trust your friends:** assume by magic (strong induction) that if your friends are given any instance that meets the precondition and is smaller, then they give you a correct solution that meets the postcondition. DO NOT MICROMANAGE THEM.
+In this case, the maximum value in the left subtree (according to figure A) is $\text{maxleft} = 8$, and in the right (according to figure B) is $\text{maxright} = 6$.
+
+> Marker: the answer gets a very low mark if it micromanages / traces out what the friend does on its subinstances.
+
+(Likely not done when considering tree C.) Prove that for any sufficiently small instance meeting the precondition, your solution for it meets the postconditions.
+
+**Postcond ⇒ postcond:** prove that if your friends' solutions meet the postconditions for their subinstances, then your solution meets the postcondition for your instance.
+(Like maintaining the loop invariant, the postcondition is maintained as the computation ascends up from friend to friend.)
+In this case, the node with the maximum value in our tree is either in its left subtree, its right, or at the root.
+If in its left, this maximum is $\text{maxleft} = 8$. If in its right, $\text{maxright} = 6$. If at the root, $\text{root} = 3$.
+Hence the maximum must be the maximum of these three numbers. This is the value $\max(\text{maxleft}, \text{maxright}, \text{root}) = \max(8, 6, 3) = 8$ returned.
+
+**Smaller or base case:** define some measure of size. Be sure your instance has some finite size $n$.
+Prove that the subinstances you give your friends are smaller than your instance.
+(Generally, we define an integer $b$ such that each friend is given an instance of size $\frac{n}{b}$, where $n$ is the size of your instance.)
+Prove that if your instance is sufficiently small, then it is a base case, in which case you do not recurse. (We assume this size is $\Theta(1)$.)
+In this case, the size of a tree is the number of nodes. The subtrees are at least one node smaller because they do not include our instance's root node.
+(Likely not done when considering tree C: when zero nodes remain we halt.)
+
+**Running time:** not asked for.
+
+Step through it below. Pick any tree A to F: the friends' subtrees stay closed boxes. The micromanage toggle shows the full trace, which is exactly what loses marks.
+
+<MaxTreeFriends />
+
+</Solution>
+
+</Problem>
+
+<Problem n="2c" title="The empty tree F" source="5 marks">
+
+What changes when the input is the empty tree in figure F?
+
+<Hint>
+
+Is there anyone to give a subtree to? What is the max of no values at all?
+
+</Hint>
+
+<Solution>
+
+If the input is sufficiently small (zero nodes), we solve it ourselves by returning the maximum of the empty set.
+When the values could be negative, this needs to be $-\infty$.
+However, because all the values are $\ge 0$, an answer of zero suffices.
+
+</Solution>
+
+</Problem>
+
+<Problem n="2d" title="Tree D, empty left subtree" source="5 marks">
+
+What changes when the input is the tree in figure D?
+
+Jeff's hint: "What is Jeff's favorite number?"
+
+<Hint>
+
+The program has no `if` that skips an empty left subtree. Does it need one?
+
+</Hint>
+
+<Solution>
+
+The difference from the previous trees is that the input's left subtree is the empty tree.
+The node with the maximum value in our tree can no longer be in its left subtree, so the left subtree needs to be ignored.
+But we don't have an `if` statement that does this.
+
+Jeff's favorite number is zero, which is the number of nodes in the empty tree. It is a completely valid tree.
+Hence we can trust our friend: the maximum value in this left subtree (according to figure F) is $\text{maxleft} = 0$.
+Because all the values in the tree are at least this, this 0 does not change the value returned: $\max(\text{maxleft}, \text{maxright}, \text{root}) = \max(0, 6, 9) = 9$.
+
+**Note on the key:** Jeff's key writes this last line as $\max(0, 9, 3) = 9$, which looks copied from tree C. In tree D the root is 9 and the right subtree is tree B, so $\text{maxright} = 6$. The answer 9 is the same.
+
+</Solution>
+
+</Problem>
+
+<Callout kind="exam" title="What this test teaches about Jeff's marking">
+
+- Use his step names, in his order: "Assume LI$_t$", "Assume code", "Proof possible", "Code to math", "Prove LI$_{t+1}$". The coin game gave 30 of 100 marks to maintaining the invariant alone.
+- Write the logic statement first, for example $\langle \text{LI} \rangle_t \;\&\; \text{not} \langle \text{exit} \rangle \;\&\; \text{code} \Rightarrow \langle \text{LI} \rangle_{t+1}$.
+- In "code to math", say why each equality holds: by code, by LI$_t$, by code.
+- For recursion, trust your friends. His marker gives "a very low mark" to an answer that traces what the friends do.
+- Watch for size versus value: time complexity is in the number of digits $n$, so $\Theta(N)$ iterations is $\Theta(10^n)$, exponential.
+
+</Callout>

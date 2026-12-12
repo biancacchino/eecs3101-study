@@ -1,0 +1,548 @@
+import { Problem, Hint, Solution, Callout } from '../components/Blocks'
+import { RecurrenceLevels } from '../units/recursion/viz/RecurrenceLevels'
+import { SearchViz } from '../units/graphs/viz/SearchViz'
+import { MakingChangeViz } from '../units/greedy/viz/MakingChange'
+import { LeafWork } from './viz/test2-2026/LeafWork'
+import { ResidualEdge } from './viz/test2-2026/ResidualEdge'
+import { FlowCutWitness } from './viz/test2-2026/FlowCutWitness'
+import { QuarterMassage } from './viz/test2-2026/QuarterMassage'
+
+The test was 80 minutes, and each question says how many minutes it is worth. Try each one on paper within that time first. Then open the hint, and only then the solution.
+
+## 1. Recursive algorithms and their running time
+
+<Problem n="1a" title="Number of leaves in a multi-child tree" source="12 min">
+
+Sketch the code for finding the number of leaves in a tree with an arbitrary number of children.
+`tree.nChild` is the number of children of the root, `tree.child[i]` is its $i$th child, and a leaf is a node with no children.
+Your code canNOT take the empty tree as input.
+
+Jeff's hints: this is the merging of two algorithms given in class. Watch the clock.
+
+<Hint>
+
+Take the "number of nodes in a multi-child tree" algorithm (loop over the children and add up what your friends return).
+Change only what a node with no children returns.
+
+</Hint>
+
+<Solution>
+
+```
+algorithm NumberLeaves(tree)
+  ⟨pre-cond⟩:  tree is a multi-child tree.
+  ⟨post-cond⟩: Returns the number of leaves in the tree.
+begin
+  if( tree.nChild = 0 ) then
+    result( 1 )
+  else
+    n = 0
+    loop i = 1 to tree.nChild
+      n = n + NumberLeaves(tree.child[i])
+    end loop
+    result( n )
+  end if
+end algorithm
+```
+
+**Why this works.** The base case is a leaf, not the empty tree, because the input can never be empty and a friend is only ever called on a real child.
+A leaf is one leaf. Every other tree's leaves are exactly the leaves of its subtrees, so you add up what your friends return.
+
+</Solution>
+
+</Problem>
+
+<Problem n="1b" title="Running time of NumberLeaves" source="5 min">
+
+Quickly explain what the running time of this algorithm is.
+
+Jeff's hints: how much work per stack frame? How many stack frames? Distribute the total work to the edges between the nodes.
+
+<Hint>
+
+A naive count says $\Theta(n)$ frames times up to $\Theta(n)$ work each. But can many frames each have many children?
+Charge each loop iteration to the edge it goes down.
+
+</Hint>
+
+<Solution>
+
+There are $n$ stack frames, but if the node has many children then the stack frame does order that much work.
+However, $\Theta(n)$ work "per" stack frame and $\Theta(n)$ stack frames means the total work is $\Theta(n^2)$.
+
+The total work can be distributed so that each edge between nodes "does" constant $\Theta(1)$ work.
+This is because the amount of work per stack frame is proportional to the number of children/edges coming out of it. That work can be moved down to these edges.
+
+Though each node may have many children, it only has one parent, hence only one incoming edge. The root node does not have an edge to a parent. Hence, the total number of edges is $n-1$.
+
+**Conclude:** $\Theta(1)$ work "per" edge and $\Theta(n)$ edges means the total work is $\Theta(n)$.
+
+**Why this works.** The $\Theta(n^2)$ line is a true upper bound, just not a tight one. Only the star tree has a frame with $\Theta(n)$ children, and then all the other frames are leaves.
+In the diagram, step through the tree in both modes. The two running totals always end at the same number, $n - 1$. Try the star tree to see where the naive $n \cdot n$ comes from.
+
+<LeafWork />
+
+</Solution>
+
+</Problem>
+
+<Problem n="1c" title="Is it exponential?" source="5 min">
+
+Let $n$ denote the number of nodes in the tree. The number of bits to write down $n$ is $\log_2 n$.
+Explain why the running time is or is not exponential in the size of the input.
+
+<Hint>
+
+What is actually written down as the input: the number $n$, or the tree?
+
+</Hint>
+
+<Solution>
+
+The input must actually write down the data for the $n$ nodes. Hence, the size of the input is $\Theta(n)$.
+The time is also $\Theta(n)$. Hence, the time complexity is linear.
+
+**Why this works.** Compare 1d below. There the input really is just the number $n$, written in $\log n$ bits, so the same kind of running time is exponential in the input size.
+
+</Solution>
+
+</Problem>
+
+<Problem n="1d" title="Recurrence for R(n, m)" source="5 min">
+
+Consider the following recursive algorithm. What is the recurrence relation for its running time? Solve it.
+
+```
+algorithm R(n, m)
+  ⟨pre-cond⟩:  n & m ints.
+  ⟨post-cond⟩: Say Hi
+begin
+  if( n ≤ 1 )
+    Print("Hi")
+  else
+    loop i = 1 to n^3
+      Print("Hi")
+    end loop
+    loop i = 1 to 27
+      R(n/3, m^i)
+    end loop
+  end if
+end algorithm
+```
+
+Jeff's hints: how does $n$ affect the depth of recursion and the number of stack frames? How does $m$ affect these? How many levels of recursion? How many base cases?
+
+<Hint>
+
+Look at what $m$ controls: the depth of the recursion, the number of friends, or the loop length? Then count friends, the size each friend gets, and the work you do yourself.
+
+</Hint>
+
+<Solution>
+
+The value $m$ has no effect on the running time.
+
+$$
+T(n) = 27\,T(n/3) + n^3
+$$
+
+(Not asked for: the number of recursive calls (friends) is 27. The size of the subinstances given to these calls is $\tfrac{1}{3}$ the size of the given instance.)
+
+$\frac{\log_3 27}{\log_3 3} = 3 = c$. Hence, the number of base cases and the work I do are both $\Theta(n^3)$.
+Hence the work done at each level is the same. But there are $\log_3 n$ levels of recursion.
+Hence $T(n) = \Theta(n^3 \log n)$.
+
+Extra marks if you note that the size of the input is $\log n$ (the bits to write $n$), and hence the running time is exponential.
+
+**Why this works.** In the table below every level does $n^3$ work: level $i$ has $27^i$ friends, each doing $(n/3^i)^3 = n^3/27^i$.
+
+<RecurrenceLevels initial={{ a: 27, b: 3, c: 3, h: 4 }} />
+
+</Solution>
+
+</Problem>
+
+## 2. Graph algorithms
+
+<Problem n="2a" title="Finding a cycle" source="5 min">
+
+Sketch an algorithm for finding a cycle in a graph.
+What is the key loop invariant of this algorithm that ensures you that you have found a cycle?
+
+<Hint>
+
+Which search keeps its nodes in a stack? What do the nodes on that stack form?
+
+</Hint>
+
+<Solution>
+
+We do Depth First Search. The extra loop invariant is that what is on the stack forms a path from $s$ to the current node.
+When the current node has an unhandled edge back to a node on the stack, then this forms a cycle.
+
+**Why this works.** In the diagram, DFS goes down $s, a, c, e, b, d$. That path is the stack. Then $d$ has an edge back to $e$, which is still on the stack.
+The path $e, b, d$ from the stack plus the edge $\langle d, e \rangle$ is the cycle.
+
+<SearchViz initialGraph="cycle" initialAlgo="dfs" />
+
+</Solution>
+
+</Problem>
+
+<Problem n="2b" title="How much more can be pushed?" source="5 min">
+
+Max Flow / Min Cut: given edge $\langle u,v \rangle$ is labeled $0/4$ and edge $\langle v,u \rangle$ is labeled $7/12$, how much more can be pushed in each direction? Why?
+
+<Hint>
+
+Pushing flow from $u$ to $v$ can be done two ways: add flow on $\langle u,v \rangle$, or take back flow that is already going $v$ to $u$.
+
+</Hint>
+
+<Solution>
+
+$12 - 7 = 5$ more can be pushed through $\langle v,u \rangle$.
+
+$7 + 4 = 11$ can be pushed through $\langle u,v \rangle$.
+The first 7 undoes the flow of 7 through $\langle v,u \rangle$.
+The next 4 puts the edge $\langle u,v \rangle$ at capacity.
+
+**Why this works.** These two numbers are the two arcs between $u$ and $v$ in the augmentation graph. Drag the slider and watch both edges change.
+
+<ResidualEdge />
+
+</Solution>
+
+</Problem>
+
+<Problem n="2c" title="rate(F_alg) = cap(C_alg) = 23" source="8 min">
+
+Max Flow / Min Cut: assume someone hands you a flow $F_{alg}$ and a cut $C_{alg}$ with $rate(F_{alg}) = cap(C_{alg}) = 23$, without discussion.
+
+1. Is it possible that the max flow is 22? Why?
+2. Is it possible that the max flow is 24? Why?
+3. Is it possible that the min cut is 22? Why?
+4. Is it possible that the min cut is 24? Why?
+
+<Hint>
+
+Every flow is at most every cut. For each claim, ask which of the two objects you were handed proves it wrong: the flow, or the cut?
+
+</Hint>
+
+<Solution>
+
+1. No, because the flow $F_{alg}$ **witnesses** the fact that a flow of 23 is obtainable.
+2. No, because the cut $C_{alg}$ **witnesses** the fact that no flow could ever exceed its capacity of 23.
+3. No, because the flow $F_{alg}$ **witnesses** the fact that no cut could ever be lower than 23, or else this flow of 23 would not be possible.
+4. No, because the cut $C_{alg}$ **witnesses** the fact that a cut of 23 is obtainable.
+
+**Why this works.** A flow can only live at or below every cut, and a cut at or above every flow. So $F_{alg}$ rules out anything below 23 and $C_{alg}$ rules out anything above. Pick a claim, or type your own number.
+
+<FlowCutWitness />
+
+</Solution>
+
+</Problem>
+
+<Problem n="2-del1" title="Min cut, and proving it to your boss" source="8 min, removed from the test">
+
+Given a directed graph with edge weights and special nodes $s$ and $t$, give an algorithm for min cut.
+How do you prove to your boss that there is a solution as good as you have found and not a better one?
+
+<Hint>
+
+You already know an algorithm that hands back a cut as a side effect.
+
+</Hint>
+
+<Solution>
+
+Run the max flow algorithm. It returns a flow and a cut of matching value.
+The cut you found witnesses that such a good cut can be obtained.
+Because the flow you found has a matching value, it witnesses that no cut can be better.
+
+</Solution>
+
+</Problem>
+
+<Problem n="2-del2" title="Can hill climbing be sub-optimal?" source="5 min, removed from the test">
+
+Can a hill climbing algorithm give a sub-optimal answer? How?
+
+<Hint>
+
+Where does hill climbing stop?
+
+</Hint>
+
+<Solution>
+
+It might find a Local Maximum and not a Global maximum.
+
+</Solution>
+
+</Problem>
+
+<Problem n="2d" title="Can hill climbing take exponential time?" source="5 min">
+
+Can a hill climbing algorithm take exponential time?
+
+Jeff's hint: what is the measure of progress? How is it represented? How much progress is needed to halt? How little might the progress increase each iteration?
+
+<Hint>
+
+The value of a solution is a number written in bits. How big can a number with $O(n)$ bits be, and what if each step adds only 1?
+
+</Hint>
+
+<Solution>
+
+A hill climbing algorithm can take exponential time if the value of the current solution gets better by only one each iteration and this value is an $O(n)$ bit number.
+
+**Why this works.** An $O(n)$ bit number can be as big as $2^{O(n)}$. Climbing one unit at a time takes that many iterations. Max flow with badly chosen augmenting paths and capacities written in binary is the classic example.
+
+</Solution>
+
+</Problem>
+
+<Problem n="2e" title="Max flow as a linear program" source="5 min">
+
+Express Max Flow in a Network as a Linear Program.
+
+Jeff's hints: a Linear Program maximizes some linear function in your unknown variables subject to a set of linear constraints.
+What is the solution to Max Flow? How do you represent it in the values of variables to be solved for? How do you compute the value of a given solution? What are the constraints on this solution?
+
+Extra (removed from the test): if this were represented by a matrix and vectors, then how many rows and columns does the matrix have?
+
+<Hint>
+
+Make one variable $F_{u,v}$ per edge. The value is the net flow out of $s$. There are two kinds of constraints: one per edge and one per node.
+
+</Hint>
+
+<Solution>
+
+$$
+\text{Maximize } \sum_u F_{s,u} - \sum_v F_{v,s}
+$$
+
+Subject to
+
+$$
+\forall \langle u,v \rangle,\quad 0 \le F_{u,v} \le C_{u,v}
+$$
+
+$$
+\forall u \ne s,t,\quad \sum_v F_{v,u} = \sum_v F_{u,v}
+$$
+
+Extra: there is a row for each of the $m+n$ constraints and a column for each of the $m$ variables.
+
+**Why this works.** The first constraint keeps each edge between 0 and its capacity. The second says flow in equals flow out at every node except $s$ and $t$.
+Jeff's $m + n$ counts rows up to a constant: $m$ edge constraints (or $2m$ if you write $0 \le F_{u,v}$ as its own row) and $n - 2$ node constraints.
+
+</Solution>
+
+</Problem>
+
+## 3. Greedy algorithms
+
+Your goal is to make up some amount of money using as few coins as possible, with quarters (25), dimes (10) and pennies (1). **No nickels (5).**
+Consider the obvious greedy algorithm given in class.
+
+<Problem n="3a.i" title="Where greedy fails" source="5 min">
+
+Give an example amount of money for which this greedy algorithm does NOT work.
+
+<Hint>
+
+The nickel is what used to save greedy. Try an amount just over a quarter that is easy to make with dimes.
+
+</Hint>
+
+<Solution>
+
+If we need to make 30¢, the algorithm will take a quarter and five pennies, while the optimal only takes three dimes.
+
+</Solution>
+
+</Problem>
+
+<Problem n="3a.ii" title="Loop invariant: local vs global" source="5 min">
+
+What is the loop invariant of the greedy algorithm? Show how this algorithm does NOT maintain this loop invariant. Use the words "local" and "global".
+
+<Hint>
+
+The loop invariant is about the choices $A_t$ made so far and some optimal solution $S_t$. On 30¢, what does greedy commit to first, and which optimal solutions agree with it?
+
+</Hint>
+
+<Solution>
+
+The loop invariant is "We have not gone wrong by committing to the choices $A_t$ made so far by the algorithm. There is at least one valid optimal solution $S_t$ that extends (is consistent with) these choices $A_t$."
+
+If the amount is at least a quarter, then the greedy algorithm takes and commits to a quarter (because this makes the most money with the fewest coins).
+This is a "local" decision and has no concern for any long term "global" consequences.
+
+The algorithm (and the loop invariant) fails because there is no valid optimal solution $S_t$ that extends the choices $A_t = \lbrace \text{quarter} \rbrace$ made so far by the algorithm, that is, all optimal solutions do not contain a quarter.
+
+**Why this works.** Step through 30¢ below. After the first commit, the fairy godmother has no optimal solution left that extends $A_t$.
+
+<MakingChangeViz preset={2} />
+
+</Solution>
+
+</Problem>
+
+### 3b. Proving the greedy choice with nickels
+
+Now your goal is to make up some amount of money (at least a quarter) using as few coins as possible, with quarters, dimes, nickels and pennies.
+The greedy algorithm commits to a quarter. The following questions require informal logic proofs.
+Our goal is to prove:
+
+- **Z)** $\exists$ an optimal solution containing at least one quarter.
+
+This is what we must prove in order to prove that the algorithm has not gone wrong by committing to this quarter (has hope).
+
+For each of i to iii, answer **True** (have an oracle assure you of the premise and you prove Z) or **False** (show that even when the premise is true, Z might not be, or at least you don't know how to prove Z).
+
+<Problem n="3b.i" title="Does A imply Z?" source="2 min">
+
+Prove whether or not $A \rightarrow Z$.
+
+- **A)** $\exists$ a solution $S_t$ that is valid and contains a quarter.
+
+<Hint>
+
+Valid is not the same as optimal. What is the worst valid solution with a quarter?
+
+</Hint>
+
+<Solution>
+
+False: giving the solution with one quarter and lots of pennies does not help anything.
+
+</Solution>
+
+</Problem>
+
+<Problem n="3b.ii" title="Does B imply Z?" source="3 min">
+
+Prove whether or not $B \rightarrow Z$.
+
+- **B)** I hand you a solution $S_t$ and claim that it is valid, optimal, and contains a quarter.
+
+<Hint>
+
+A claim is not a proof. What would you still have to check?
+
+</Hint>
+
+<Solution>
+
+False: even if I give you the optimal solution, you still must prove that this is optimal.
+
+</Solution>
+
+</Problem>
+
+<Problem n="3b.iii" title="Does C′ and C imply Z?" source="5 min">
+
+Prove whether or not $(C' \,\&\, C) \rightarrow Z$.
+
+- **C′)** $\exists$ a valid optimal solution $S_{opt}$.
+- **C)** $\forall$ valid solutions $S_{t-1}$, $\exists$ a valid solution $S_t$ that is at least as good as $S_{t-1}$ and contains a quarter.
+
+If an oracle is assuring you of C, then you can hand her any valid solution $S_{t-1}$ and she will return a valid solution $S_t$ that is at least as good and contains a quarter.
+
+<Hint>
+
+Get something from oracle C′, then hand it to oracle C. What can you say about a solution that is at least as good as an optimal one?
+
+</Hint>
+
+<Solution>
+
+(almost) True:
+
+Assume an oracle C′ is assuring us of statement C′ and oracle C of C. The prover will prove Z.
+
+1. Oracle C′ hands the prover some valid optimal solution $S_{opt}$.
+2. The prover gives this to oracle C.
+3. She returns a valid solution $S'_{opt}$ that is at least as good and contains a quarter.
+4. Given it is at least as good as an optimal solution $S_{opt}$, it must also be optimal.
+
+This proves that there is an optimal solution containing at least one quarter, that is, Z.
+
+</Solution>
+
+</Problem>
+
+<Problem n="3b.iv" title="Prove C with the forall-exists game" source="5 min">
+
+Prove C by playing Jeff's forall-exists game: an adversary hands you any valid solution $S_{t-1}$, and you construct a valid solution $S_t$ that is at least as good and contains a quarter.
+
+Jeff's hint: massage $S_{t-1}$ into $S_t$.
+
+<Hint>
+
+Prove it by cases. Branch first on whether there is a quarter, then on the number of dimes, then nickels. Each time, find coins worth exactly 25¢ (or 30¢) that you can swap for fewer coins including a quarter.
+
+</Hint>
+
+<Solution>
+
+To prove "forall valid solutions $S_{t-1}$", your adversary gives you an arbitrary solution $S_{t-1}$. Being valid, it is a set of coins adding up to the required amount.
+
+We prove "exists a solution $S_t$" by massaging $S_{t-1}$ into $S_t$ as follows.
+(We prove this by cases. Note our cases follow a tree of possibilities, branching first on the number of quarters and then on the number of dimes, nickels, and pennies.)
+
+- If $S_{t-1}$ contains a quarter, we are done.
+- If it contains no quarter and 3 dimes, we replace them with a quarter and a nickel.
+- If it contains no quarter, only 2 dimes and a nickel, we replace them with a quarter.
+- If it contains no quarter, only 2 dimes, no nickels, then it must contain at least 5 pennies. We replace these with a quarter.
+- If it contains no quarter, only 1 dime, ...
+
+Note this solution $S_t$ is valid because it is still a set of coins that adds up to the required amount.
+It is at least as good because the number of coins never goes up.
+
+</Solution>
+
+<Solution unofficial label="The 1-dime and 0-dime cases written out">
+
+Jeff's key stops at "only 1 dime, ...". Here are the rest of the cases, in the same style.
+Each time, there is no quarter and the total is at least 25¢, so the dimes, nickels and pennies add up to at least 25¢. That is why the pennies named below must be there.
+
+- Only 1 dime and at least 3 nickels: replace the dime and 3 nickels (4 coins) with a quarter.
+- Only 1 dime and only 2 nickels: then it must contain at least 5 pennies. Replace the dime, 2 nickels and 5 pennies (8 coins) with a quarter.
+- Only 1 dime and only 1 nickel: at least 10 pennies. Replace the dime, the nickel and 10 pennies (12 coins) with a quarter.
+- Only 1 dime and no nickels: at least 15 pennies. Replace the dime and 15 pennies (16 coins) with a quarter.
+- No dimes and at least 5 nickels: replace 5 nickels with a quarter.
+- No dimes and only 4 nickels: at least 5 pennies. Replace 4 nickels and 5 pennies (9 coins) with a quarter.
+- No dimes and only 3 nickels: at least 10 pennies. Replace them (13 coins) with a quarter.
+- No dimes and only 2 nickels: at least 15 pennies. Replace them (17 coins) with a quarter.
+- No dimes and only 1 nickel: at least 20 pennies. Replace them (21 coins) with a quarter.
+- No dimes and no nickels: at least 25 pennies. Replace them with a quarter.
+
+Every case swaps coins worth 25¢ for one quarter (or 30¢ for a quarter and a nickel), so the amount is unchanged and the coin count goes down.
+A computer check ran this case tree on every valid solution for every amount from 25¢ to 100¢. Each one ended with a quarter and no more coins.
+
+Play the adversary below: set any coins, or press "Adversary: random", and step through the prover's cases.
+
+<QuarterMassage />
+
+</Solution>
+
+</Problem>
+
+<Callout kind="exam" title="What this test teaches about how Jeff marks">
+
+- Answer with his exact words. In 2c each answer is "No, because X **witnesses** the fact that ...". Say which object (the flow or the cut) is the witness and what it proves.
+- When he asks for a loop invariant failure, he wants the words "local" and "global", and the invariant stated with $A_t$ and an optimal $S_t$ that extends it.
+- In the forall-exists game, the adversary moves first ("gives you an arbitrary $S_{t-1}$"). Then you massage it and check both things: still valid, and at least as good.
+- Input size matters. A tree's input is $\Theta(n)$, but a single number $n$ is only $\log n$ bits, and he gives extra marks for noticing that.
+- He states the minutes per question and repeats "watch the clock". A 2-minute question wants one sentence.
+
+</Callout>

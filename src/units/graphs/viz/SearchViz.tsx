@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Grid, Stepper, type Frame } from '../../../components/Stepper'
 import { GraphSvg, Legend, Swatch, type DrawEdge } from './GraphSvg'
-import { practiceQ1, practiceQ5, runSearch, type Graph, type SearchAlgo, type SearchSnap } from './search.algo'
+import { cycleGraph, practiceQ1, practiceQ5, runSearch, type Graph, type SearchAlgo, type SearchSnap } from './search.algo'
 
-const graphs: Record<string, Graph> = { q1: practiceQ1, q5: practiceQ5 }
+const graphs: Record<string, Graph> = { q1: practiceQ1, q5: practiceQ5, cycle: cycleGraph }
 const algoName: Record<SearchAlgo, string> = { bfs: 'BFS (queue)', dfs: 'DFS (stack)', dijkstra: 'Dijkstra (priority queue)' }
 const fill = { notFound: 'var(--surface)', found: 'var(--reading)', handled: 'var(--best)' } as const
 const fmt = (x: number) => (x === Number.POSITIVE_INFINITY ? '∞' : String(x))
@@ -61,9 +61,9 @@ function SearchView({ g, snap, algo }: { g: Graph; snap: SearchSnap; algo: Searc
   )
 }
 
-export function SearchViz() {
-  const [graphKey, setGraphKey] = useState('q1')
-  const [algo, setAlgo] = useState<SearchAlgo>('bfs')
+export function SearchViz({ initialGraph = 'q1', initialAlgo = 'bfs' }: { initialGraph?: keyof typeof graphs; initialAlgo?: SearchAlgo }) {
+  const [graphKey, setGraphKey] = useState(initialGraph)
+  const [algo, setAlgo] = useState<SearchAlgo>(initialAlgo)
   const g = graphs[graphKey]
   const frames: Frame[] = useMemo(() => runSearch(g, algo).map((snap) => ({ caption: snap.caption, view: <SearchView g={g} snap={snap} algo={algo} /> })), [g, algo])
   return (

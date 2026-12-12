@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { practiceQ1, practiceQ5, runSearch, topologicalOrder } from './search.algo.ts'
+import { cycleGraph, practiceQ1, practiceQ5, runSearch, topologicalOrder } from './search.algo.ts'
 
 const last = <T>(xs: T[]) => xs[xs.length - 1]
 
@@ -39,4 +39,8 @@ assert.throws(() => runSearch({ ...practiceQ5, edges: [...practiceQ5.edges, { fr
 const cyclic = runSearch({ ...practiceQ1, edges: [...practiceQ1.edges, { from: 'i', to: 'b', w: 1 }] }, 'dfs')
 assert.ok(cyclic.some((s) => s.edge?.kind === 'back'))
 
+
+// Cycle graph: DFS goes s, a, c, e, b, d, so the stack is a path s..d when d -> e points back to e on the stack.
+const cyc = runSearch(cycleGraph, 'dfs').filter((s) => s.edge?.kind === 'back')
+assert.deepEqual(cyc.map((s) => `${s.edge!.from}>${s.edge!.to}`), ['d>e'])
 console.log('search checks passed')

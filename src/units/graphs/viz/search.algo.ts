@@ -229,3 +229,23 @@ export const practiceQ5: Graph = {
     ] as const
   ).map(([from, to, w]) => ({ from, to, w })),
 }
+
+/** Small directed graph with one cycle b -> d -> e -> b (DFS reaches e first through a, c), for DFS cycle finding (2026 Test 2). */
+export const cycleGraph: Graph = {
+  name: 'Graph with a cycle',
+  s: 's',
+  weighted: false,
+  nodes: [
+    { id: 's', x: 40, y: 110 },
+    { id: 'a', x: 140, y: 40 },
+    { id: 'b', x: 140, y: 180 },
+    { id: 'c', x: 250, y: 40 },
+    { id: 'd', x: 250, y: 180 },
+    { id: 'e', x: 340, y: 110 },
+  ],
+  edges: [
+    ['s', 'a'], ['s', 'b'],
+    ['a', 'c'], ['c', 'e'],
+    ['b', 'd'], ['d', 'e'], ['e', 'b'],
+  ].map(([from, to]) => ({ from, to, w: 1 })),
+}
