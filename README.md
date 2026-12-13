@@ -10,7 +10,7 @@ Live site: https://biancacchino.github.io/eecs3101-study/
 > The lessons, hints, quizzes and flashcards are my own summaries and can contain mistakes.
 > Solutions marked "unofficial" did not come from the instructor.
 > When this site and the official course material disagree, the official material wins.
-> The slides, practice sets and meta steps in `public/pdf/` belong to their author.
+> The slides, practice sets, meta steps and past tests in `public/pdf/` belong to their author.
 > They are linked here for studying, and I will take them down if asked.
 
 ![Home page with the exam countdown and the list of units](docs/screenshots/home.png)
@@ -30,6 +30,10 @@ Each unit has:
 - Links to the original slides, practice sets, and meta steps.
 
 Quiz scores and flashcard progress are saved in your browser.
+
+There is also a **Past tests** section with Jeff's Test 1 and Test 2 from 2025 and 2026.
+Each question has a hint and his answer key's solution, rewritten to be easier to follow, plus interactive diagrams.
+For example, you can play the coin piles game against Jeff's strategy, or step through the local minimum search in a matrix.
 
 ## Units
 
@@ -74,6 +78,9 @@ Each unit lives in `src/units/<slug>/`:
 - `viz/` holds the visualizers.
 
 `tasks/content-brief.md` has the full format and writing rules.
+
+Each past test is one page, `src/tests/<id>.mdx`, listed in `src/tests/index.ts`, with its diagrams in `src/tests/viz/<id>/`.
+`tasks/test-brief.md` has the format.
 
 ## Deploy
 

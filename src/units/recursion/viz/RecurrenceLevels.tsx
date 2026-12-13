@@ -80,11 +80,11 @@ function NumberField({ label, value, set, step, min }: { label: string; value: n
   )
 }
 
-export function RecurrenceLevels() {
-  const [a, setA] = useState(4)
-  const [b, setB] = useState(2)
-  const [c, setC] = useState(1)
-  const [h, setH] = useState(5)
+export function RecurrenceLevels({ initial = { a: 4, b: 2, c: 1, h: 5 } }: { initial?: { a: number; b: number; c: number; h: number } }) {
+  const [a, setA] = useState(initial.a)
+  const [b, setB] = useState(initial.b)
+  const [c, setC] = useState(initial.c)
+  const [h, setH] = useState(initial.h)
 
   const result = useMemo(() => {
     try {

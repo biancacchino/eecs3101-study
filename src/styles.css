@@ -135,6 +135,7 @@ button.primary:hover:not(:disabled) { background: var(--cta-hover); border-color
 .sidebar a.active { color: var(--ink); background: var(--surface-2); font-weight: 500; }
 .unit-num { width: 1ch; font-family: var(--mono); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
 .sidebar a.active .unit-num { color: var(--accent); }
+.side-heading { margin: var(--s5) 0 var(--s1); padding: 0 var(--s3); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .content { padding: var(--s7) var(--s8) var(--s9); max-width: 1000px; width: 100%; }
 
 @media (max-width: 760px) {

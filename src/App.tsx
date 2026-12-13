@@ -5,6 +5,7 @@ import type { UnitMeta } from './units/types'
 import { Quiz, type QuizScore } from './components/Quiz'
 import { Flashcards, type CardScore } from './components/Flashcards'
 import { readStored } from './storage'
+import { findTest, loadTest, pastTests, type PastTest } from './tests'
 
 const EXAM = new Date('2026-12-15T19:00:00-05:00')
 const TABS = [
@@ -39,12 +40,17 @@ export default function App() {
             <span className="unit-num">{u.num}</span> {u.title}
           </NavLink>
         ))}
+        <p className="side-heading">Past tests</p>
+        {pastTests.map((t) => (
+          <NavLink key={t.id} to={`/tests/${t.id}`}>{t.title}</NavLink>
+        ))}
       </nav>
       <main className="content">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/u/:slug" element={<UnitRedirect />} />
           <Route path="/u/:slug/:tab" element={<UnitPage />} />
+          <Route path="/tests/:id" element={<TestPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
@@ -101,6 +107,21 @@ function Home() {
             </li>
           )
         })}
+      </ol>
+      <h2>Past tests</h2>
+      <p className="muted">Jeff’s real tests with his answer keys. Try each question before opening the solution.</p>
+      <ol className="unit-list">
+        {pastTests.map((t) => (
+          <li key={t.id}>
+            <Link to={`/tests/${t.id}`} className="unit-row">
+              <span className="unit-row-num">T</span>
+              <span className="unit-row-title">{t.title}</span>
+              <span className="unit-row-note">{t.topics}</span>
+              <span className="unit-row-score" />
+              <span className="unit-row-arrow" aria-hidden="true">→</span>
+            </Link>
+          </li>
+        ))}
       </ol>
       <section className="howto">
         <h2>How to use this</h2>
@@ -163,6 +184,32 @@ function UnitBody({ meta, tab }: { meta: UnitMeta; tab: Tab }) {
     case 'cards':
       return <Flashcards id={meta.slug} cards={content.cards} />
   }
+}
+
+function TestPage() {
+  const { id } = useParams()
+  const test = findTest(id)
+  if (!test) return <NotFound />
+  return (
+    <article>
+      <h1>{test.title}</h1>
+      <p className="dek">{test.topics}</p>
+      <Suspense fallback={<p className="muted">Loading…</p>}>
+        <TestBody test={test} />
+      </Suspense>
+      <footer className="sources">
+        <h3>Original material</h3>
+        <a href={`./pdf/tests/${test.pdf}`} target="_blank" rel="noreferrer">
+          Jeff’s answer key <span className="muted">{test.pdf}</span>
+        </a>
+      </footer>
+    </article>
+  )
+}
+
+function TestBody({ test }: { test: PastTest }) {
+  const Body = use(loadTest(test))
+  return <div className="prose"><Body /></div>
 }
 
 function NotFound() {

@@ -1,0 +1,489 @@
+import { Problem, Hint, Solution, Callout } from '../components/Blocks'
+import { RecurrenceLevels } from '../units/recursion/viz/RecurrenceLevels'
+import { SearchViz } from '../units/graphs/viz/SearchViz'
+import { EventSchedulingViz } from '../units/greedy/viz/EventScheduling'
+import { KthSmallestViz } from './viz/test2-2025/KthSmallest'
+import { WrongGreedyViz } from './viz/test2-2025/WrongGreedy'
+import { ProverOracleGame } from './viz/test2-2025/ProverOracleGame'
+
+The test was 80 minutes for 80 marks ("Keep answers short and watch your time"). For each question, try it on paper first, then open the hint, then the solution.
+
+## 1. Recursion
+
+<Problem n="1a" title="Kth smallest in a tree" source="11 marks">
+
+Complete this recursive code.
+
+```text
+algorithm Smallest(tree, k)
+<pre-cond>:  tree is a binary tree and k >= 1
+<post-cond>: Outputs <kth, ??> where kth is the kth value if the values in the nodes
+             were printed out in Infix Binary Search Tree order (or -infinity otherwise).
+             It can output something else as well if you like.
+begin
+    ...
+end alg
+```
+
+Note the `??` and "it can output something else as well if you like": Jeff is inviting you to return an extra value.
+
+<Hint>
+
+When you get back from the left friend, you need to know whether the $k$th value was on the left, and if not, how far along the infix order you are. Which number about the left subtree tells you that? Ask every friend to return it.
+
+</Hint>
+
+<Solution>
+
+We also return the number of nodes in the tree, so the output is $\langle kth, n\rangle$.
+
+```text
+begin
+    if (tree = emptyTree) then
+        return <-infinity, 0>
+    else
+        <kth_left, n_left> = Smallest(leftSub(tree), k)
+        k = k - n_left
+        if (k == 1) then kth_root = tree.value else kth_root = -infinity
+        k = k - 1
+        <kth_right, n_right> = Smallest(rightSub(tree), k)
+        n = n_left + 1 + n_right
+        kth = max(kth_left, kth_root, kth_right)
+        return <kth, n>
+    endif
+end alg
+```
+
+<Callout kind="trap" title="Typo in Jeff's key">
+
+The key prints `k = k - kth_left`. It must be `k = k - n_left`: subtract the **number of nodes** in the left subtree, because that is how many values of the infix order you just moved past.
+`kth_left` is a value, not a count. When the answer is not on the left it is $-\infty$, so $k - (-\infty) = +\infty$ and nothing is ever found. Tick "Jeff's key as written" in the diagram below to watch it break at the very first node.
+
+</Callout>
+
+**Why this works.** The values in infix order are: the left subtree's values, then the root, then the right subtree's values. If the left subtree has $n_{left}$ nodes, the root is value number $n_{left}+1$, and the right subtree starts at number $n_{left}+2$. So after the left friend, $k - n_{left}$ is the position we are looking for, counted from the root. If it is 1, the root is the answer. After the root, one more is used up, so the right friend looks for value number $k - n_{left} - 1$ of his own tree. At most one of the three is not $-\infty$, and the max picks it out.
+
+(Unofficial remark, not in Jeff's key.) After the root, $k$ can drop below 1: when the answer was on the left or at the root, the right friend gets $k \le 0$. That breaks the precondition $k \ge 1$. The code still works, because a $k$ below 1 never hits $k = 1$ again, so he returns $-\infty$. A clean answer relaxes the precondition to "k is any integer" (and kth is $-\infty$ when $k < 1$ or $k > n$). Calling the right friend only when $k \ge 1$ is not enough on its own, because you still need $n_{right}$ for the count.
+
+<KthSmallestViz />
+
+</Solution>
+
+</Problem>
+
+<Problem n="1b" title="Argue that it works" source="5 marks">
+
+Give about 5 sentences arguing that your program works.
+
+<Hint>
+
+Use Jeff's recursion mantras: what do your friends get, can you trust them, and what about the base case?
+
+</Hint>
+
+<Solution>
+
+Note how we add up the number of nodes and adjust the value $k$ by the number of nodes as we move past the left subtree and the root.
+We give both friends smaller instances that meet the precondition, and hence we can trust their answers without **micromanaging** them.
+The left, the root, and the right will give us $-\infty$ unless they are the one with the value.
+The max will pick out that value.
+If the input is too small, that is, the empty tree, we give the right answer.
+
+</Solution>
+
+</Problem>
+
+## 2. Quick answers
+
+Each part is 4 marks (4 × 12 = 48). For each, your answer need only be a few sentences.
+
+<Problem n="2+" title="Jeff's mantras" source="Removed from the test">
+
+What are Jeff's key mantras for understanding recursive algorithms?
+
+<Hint>
+
+There are four. They are about your friends: what you may give them, what you get back, how much you look inside, and when you do not need them at all.
+
+</Hint>
+
+<Solution>
+
+- Give any instance to friends as long as they are smaller and meet the preconditions.
+- Trust your friends to give the correct answers for their instances.
+- Do not micromanage your friends.
+- If your input is so small you can't make it smaller, then solve it yourself.
+
+</Solution>
+
+</Problem>
+
+<Problem n="2a" title="Read a recurrence" source="4 marks">
+
+Suppose the running time of a program is $T(n) = 9T(n/3) + n^2$.
+What in the program is 9? What in the program is 3? Solve $T(n)$.
+
+<Hint>
+
+Compare $\frac{\log a}{\log b}$ with $c$, where the top-level work is $n^c$. Which level of the recursion tree has the most work?
+
+</Hint>
+
+<Solution>
+
+- The number of recursive calls (friends) is 9.
+- The size of the subinstances given to these calls is $\frac{1}{3}$ the size of the given instance.
+- $\frac{\log_3 9}{\log_3 3} = 2 = c$. Hence the work done at the top is the same as the number of base cases. But there are $\log_3 n$ levels of recursion. Hence $T(n) = \Theta(n^2 \log n)$.
+
+**Why this works.** Level $i$ has $9^i$ frames, each of size $n/3^i$, each doing $(n/3^i)^2$ work. That is $9^i \cdot n^2 / 9^i = n^2$ per level. Every level does the same work, so multiply by the number of levels. Step through it:
+
+<RecurrenceLevels initial={{ a: 9, b: 3, c: 2, h: 4 }} />
+
+</Solution>
+
+</Problem>
+
+<Problem n="2b" title="2T(n/2) + n" source="4 marks">
+
+Name an algorithm taught in class whose running time is given by $T(n) = 2T(n/2) + \Theta(n)$. What is $\Theta(T(n))$? Don't show work.
+
+<Hint>
+
+Two friends, each with half the input, and linear work to combine. You know a sorting algorithm like that.
+
+</Hint>
+
+<Solution>
+
+Merge Sort or Quick Sort. $\Theta(n \log n)$.
+
+**Why this works.** $\frac{\log 2}{\log 2} = 1 = c$, so every level does $\Theta(n)$ work over $\log n$ levels. (Quick Sort fits only when the pivot splits the list in half.)
+
+</Solution>
+
+</Problem>
+
+<Problem n="2c" title="3T(n/2) + n" source="4 marks">
+
+Name an algorithm taught in class whose running time is given by $T(n) = 3T(n/2) + \Theta(n)$. No calculator. Approximate $\Theta(T(n))$. Don't show work.
+
+<Hint>
+
+Multiplying two $n$-bit numbers with 3 multiplications of $n/2$-bit numbers instead of 4.
+
+</Hint>
+
+<Solution>
+
+The first algorithm for multiplying that beat $\Theta(n^2)$. $\frac{\log a}{\log b} = \frac{\log 3}{\log 2} \approx 1.58$, giving time $\Theta(n^{1.58})$.
+
+**Why this works.** $1.58 > c = 1$, so the base cases dominate: there are $3^{\log_2 n} = n^{\log_2 3}$ of them. The levels grow toward the bottom:
+
+<RecurrenceLevels initial={{ a: 3, b: 2, c: 1, h: 6 }} />
+
+</Solution>
+
+</Problem>
+
+<Problem n="2d" title="2T(n-1) + 1" source="4 marks">
+
+Name an algorithm whose running time is given by $T(n) = 2T(n-1) + \Theta(1)$. What is $\Theta(T(n))$? Don't show work.
+
+<Hint>
+
+To move the biggest disk, two friends each move $n-1$ disks.
+
+</Hint>
+
+<Solution>
+
+Towers of Hanoi. $\Theta(2^n)$.
+
+</Solution>
+
+</Problem>
+
+<Problem n="2d+" title="T(n-1) + n" source="Removed from the test">
+
+Name an algorithm taught in class whose running time is given by $T(n) = T(n-1) + \Theta(n)$. What is $\Theta(T(n))$? Don't show work.
+
+<Hint>
+
+One friend sorts all but one element, then you put the last one in its place.
+
+</Hint>
+
+<Solution>
+
+Insertion Sort. $\Theta(n^2)$.
+
+</Solution>
+
+</Problem>
+
+<Problem n="2e" title="Time in terms of input size" source="4 marks">
+
+What is the time complexity of the following algorithm? Why?
+
+```text
+algorithm R(N)
+<pre-cond>:  Integer Value
+<post-cond>: Say Hi
+begin
+    loop i = 1 to N
+        loop j = 1 to N
+            Print("Hi")
+        end loop
+    end loop
+end algorithm
+```
+
+<Hint>
+
+$N^2$ is not the answer Jeff wants. What is the size of the input $N$?
+
+</Hint>
+
+<Solution>
+
+- The size of the input is measured in bits, that is, $n = \log N$.
+- The value of the input $N = 2^n$ is exponential in this size.
+- The time as a function of input size is $T(n) = N^2 = (2^n)^2 = 2^{2n}$.
+
+The diagram for size versus value is on the [Test 1, Fall 2026 page](#/tests/test1-2026) (question 1d).
+
+</Solution>
+
+</Problem>
+
+<Problem n="2f" title="Search loop invariants" source="4 marks">
+
+What are the general loop invariants for searching from the single source node $s$ to every other node? What was the name Jeff gave to the proof that all nodes reachable from $s$ are found?
+
+<Hint>
+
+One invariant is about found nodes, one about handled nodes. The proof's name is a famous wall.
+
+</Hint>
+
+<Solution>
+
+- Each found node is reachable from $s$.
+- Each handled node has all of its neighbours found.
+- The proof was called the **Great Wall of China**.
+
+**Why this works.** At the end every found node is handled. Suppose some node reachable from $s$ was not found. Walk along a path from $s$ to it: somewhere the path crosses the "wall" from a found node $u$ to a not-found node $v$. But $u$ is handled, so all its neighbours are found, including $v$. Contradiction: no path can get over the wall.
+
+</Solution>
+
+</Problem>
+
+<Problem n="2g" title="The extra DFS loop invariant" source="4 marks">
+
+What is the extra loop invariant for Depth First Search? How is it maintained?
+
+<Hint>
+
+It is about the stack.
+
+</Hint>
+
+<Solution>
+
+What is on the stack forms a path from $s$ to the current node. (Nodes popped off the stack have been completely handled, and nodes not yet on the stack not handled at all.)
+
+This is maintained as follows: if the current node has an unhandled child, then it is pushed on, extending the path. If not, then the current node is popped, shrinking the path.
+
+Watch the stack grow and shrink as a path:
+
+<SearchViz initialAlgo="dfs" />
+
+</Solution>
+
+</Problem>
+
+<Problem n="2h" title="Min cut, and proving it to your boss" source="4 marks">
+
+Given a directed graph with edge weights and special nodes $s$ and $t$, give an algorithm for min cut. How do you prove to your boss that there is a solution as good as you have found, and not a better one?
+
+<Hint>
+
+The min cut problem is the dual of another network problem you know an algorithm for.
+
+</Hint>
+
+<Solution>
+
+- Run the max flow algorithm. It returns a flow and a cut of matching value.
+- The cut you found witnesses that such a good cut can be obtained.
+- Because the flow you found has a matching value, it witnesses that no cut can be better.
+
+**Why this works.** Every flow is at most every cut, because all the flow from $s$ to $t$ has to cross the cut. So a flow and a cut with the same value prove each other optimal.
+
+</Solution>
+
+</Problem>
+
+<Problem n="2i" title="Can backtracking be exponential?" source="4 marks">
+
+Can a recursive backtracking algorithm take exponential time? How?
+
+<Hint>
+
+What does backtracking do with every possible solution?
+
+</Hint>
+
+<Solution>
+
+A recursive backtracking algorithm can take exponential time because it effectively tries all possible solutions, of which there are an exponential number.
+
+</Solution>
+
+</Problem>
+
+<Problem n="2j" title="Can hill climbing be exponential?" source="4 marks">
+
+Can a hill climbing algorithm take exponential time? How?
+
+<Hint>
+
+How much can the value go up in one step, and how big can the value be if it is written in $n$ bits?
+
+</Hint>
+
+<Solution>
+
+A hill climbing algorithm can take exponential time if the value of the current solution gets better by only one each iteration, and this value is an $O(n)$-bit number.
+
+**Why this works.** An $O(n)$-bit number can be as large as $2^{O(n)}$, so going up by one each time can take $2^{O(n)}$ iterations. This is the same "value versus size" idea as question 2e.
+
+</Solution>
+
+</Problem>
+
+<Problem n="2k" title="Room scheduling" source="4 marks">
+
+What is the input and output of the room scheduling greedy algorithm that we covered? What is the greedy algorithm for room scheduling that works? What is the motivation? (No proof.)
+
+<Hint>
+
+Each event has two times. Which of the two should you sort by, and why does that help the next person who wants the room?
+
+</Hint>
+
+<Solution>
+
+- The input is a set of events, each of which has a start time and a finishing time. The goal is to schedule as many non-overlapping events into a single room as possible.
+- The working greedy algorithm is **Earliest Finishing Time**: schedule the event which will free up your room for someone else as soon as possible.
+
+<EventSchedulingViz />
+
+</Solution>
+
+</Problem>
+
+<Problem n="2l" title="Greedy rules that fail" source="4 marks">
+
+Name two reasonable greedy algorithms that do not work for the room scheduling problem, along with a proof for each.
+
+<Hint>
+
+A proof that a greedy rule fails is one counterexample: an instance where it schedules fewer events than possible. Try "shortest first" and "earliest start first".
+
+</Hint>
+
+<Solution>
+
+- **Shortest event** counterexample: a short event overlaps with the end of one long event and the beginning of the next long event. This greedy algorithm can only take the short one, but the optimal takes the two long ones.
+- **Earliest starting time** counterexample: the earliest one stays for a long time, so no other event can be scheduled.
+- **Conflicting with the fewest other events** counterexample: the events in the optimal solution have lots of copies of the same events, to make them look bad.
+
+Pick a rule and a counterexample. Earliest finish matches the optimal on every preset. The third preset is the classic 11 events: the top row of 4 is optimal, but the middle event conflicts with only 2 others, so fewest conflicts takes it first and ends with 3.
+
+<WrongGreedyViz />
+
+</Solution>
+
+</Problem>
+
+## 3. Greedy: the prover, adversary, oracle game
+
+<Problem n="3" title="The mom and the law test" source="16 marks">
+
+Give the $\forall/\exists$ logic statement that is the generic "maintain the loop invariant" statement, with the generic loop invariant for a greedy algorithm inserted. Play the prover, adversary, oracle game to prove this statement under the following scenario.
+
+The mom wants the son to do well in life, but he fails his law test today. A friend must convince her that the son has not gone wrong.
+Be sure to identify what every variable in the statement represents in the story.
+
+<Hint>
+
+The greedy loop invariant is "we have not gone wrong". In the statement, the old optimal solution $S_{t-1}$ is the mom's plan for her son. What does the prover have to build, and what three things must he check about it?
+
+</Hint>
+
+<Solution>
+
+The generic "maintain the loop invariant" statement is
+
+$$
+[LI_{t-1}\ \&\ \neg Exit\ \&\ code] \to LI_t
+$$
+
+The generic loop invariant for a greedy algorithm is "We have not gone wrong. (If there is a solution), then there is at least one optimal solution $S_t$ consistent with the choices $A_t$ made so far by the algorithm."
+
+We combine these to give:
+
+- $[\,\exists$ solution $S_{t-1}$ that is
+  - consistent with the algorithm's choices $A_{t-1}$
+  - valid
+  - (optimal)
+- There is another decision to make.
+- Code makes a decision at time $t$, extending $A_{t-1}$ to $A_t\,]$
+- $\to [\,\exists$ solution $S_t$ that is
+  - consistent with the algorithm's choices $A_t$
+  - valid
+  - $val(S_t) \ge val(S_{t-1})$ (optimal) $]$
+
+Here $A_{t-1}$ is the description of everything the son did before now, and $S_{t-1}$ is his mom's dream of him being a lawyer for his life.
+
+We assume the LHS of this statement. The oracle assures us of it. The prover needs to prove the RHS.
+
+The prover proves $\exists S_t$ by constructing it as follows:
+
+- The oracle gives him the $S_{t-1}$ that she assures exists.
+- The oracle tells him that the action of the algorithm at time $t$ is that the son failed the lawyer exam.
+- The prover massages $S_{t-1}$ into $S_t$. He replaces the fact in $S_{t-1}$ that the mom expected her son to pass this exam, to be consistent with the reality that he failed it. He also replaces the mom's dream that her son's future is to be a lawyer with her new dream that he is to be a doctor.
+
+The prover proves $S_t$ is consistent with $A_t$ as follows:
+
+- The oracle assures him that $S_{t-1}$ was consistent with $A_{t-1}$.
+- He made sure when building $S_t$ that it does not mess up being consistent with $A_{t-1}$.
+- He made sure $S_t$ is consistent with the algorithm's decision at time $t$.
+
+The prover proves $S_t$ is valid as follows:
+
+- The oracle assures him that $S_{t-1}$ was valid.
+- He made sure when building $S_t$ that it does not mess this up. Being a doctor instead is still valid.
+
+The prover proves $val(S_t) \ge val(S_{t-1})$ because in the mom's eyes being a doctor is as good as being a lawyer.
+
+This completes the game.
+
+Step through the game. Each frame shows who is playing, which line of the statement it proves, and what each variable means in the story:
+
+<ProverOracleGame />
+
+</Solution>
+
+</Problem>
+
+<Callout kind="exam" title="What this test teaches about how Jeff marks">
+
+- Recursion: say what your friends get and trust their answers. "Without **micromanaging** them" is in his own model answer. Do not trace what the friends do inside.
+- When the postcondition says "it can output something else as well if you like", he expects you to strengthen it (here, return $n$) and use the extra value.
+- Quick answers are marked on the key words: the name of the algorithm, $\Theta$ of the time, the named proof ("Great Wall of China"). "Don't show work" means don't.
+- Time is a function of the input **size** in bits, not its value. He asks this every test.
+- For the greedy game, every variable of the statement must be mapped to the story, and the three checks (consistent, valid, at least as good) each need their own argument.
+
+</Callout>

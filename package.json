@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "check": "node scripts/check-mdx.mjs src/units && for f in src/units/*/viz/*.check.ts; do node \"$f\" > /dev/null || exit 1; done && echo all checks pass"
+    "check": "node scripts/check-mdx.mjs src/units src/tests && for f in src/units/*/viz/*.check.ts src/tests/viz/*/*.check.ts; do node \"$f\" > /dev/null || exit 1; done && echo all checks pass"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "^5.3.1",
